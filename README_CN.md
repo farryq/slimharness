@@ -67,6 +67,30 @@ slimharness run ./my-scaffold/pipeline.yaml --report-out savings.md
 
 ---
 
+## 可自由拼装的插件库（Plugin Registry）
+
+像 Unix 管道一样按需拼装无状态 AI 积木 —— 每个插件自带 `plugin.yaml` + `prompt.md` + 确定性本地校验脚本 `verify.py`，上一步校验通过的产物自动喂给下一步，**全程 0 历史对话膨胀**：
+
+```bash
+# 查看内置插件库及预估单次 Token 消耗
+slimharness plugins list
+
+# 按需串接多个插件：先按 SPEC 生成代码与单测，再自动跑 pytest 切片修复
+slimharness pipe code-scaffold pytest-fixer --input SPEC.md --workdir ./out
+```
+
+| 插件名 | 分类 | 预估单次 Token | 本地确定性校验（`verify.py`） |
+| :--- | :--- | :---: | :--- |
+| [`code-scaffold`](plugins/code-scaffold) | `coding` | ~2,500 | 编译校验生成的 `.py` 模块与 `test_*.py` |
+| [`pytest-fixer`](plugins/pytest-fixer) | `testing` | ~1,200 | 运行 `pytest -q` 并对失败文件最小切片修复 |
+| [`doc-to-json`](plugins/doc-to-json) | `data` | ~700 | 严格校验 JSON 与 `schema.json` |
+| [`i18n-translator`](plugins/i18n-translator) | `localization` | ~900 | 强制校验 100% Key 一致与 `{placeholder}` 占位符完整 |
+| [`pr-diff-review`](plugins/pr-diff-review) | `review` | ~1,100 | 校验结构化 `review.json`（严重级/文件/问题/修复建议） |
+
+> 欢迎社区提交新插件 PR（只需 `plugin.yaml` + `prompt.md` + `verify.py` 3 个文件），同时也承接**企业内部专属无状态插件库定制开发**！
+
+---
+
 ## 内置 3 套开箱模板
 
 - [`templates/01_code_scaffold`](templates/01_code_scaffold)：按 `SPEC.md` 批量生成代码 + 单测，自动修通 `pytest`

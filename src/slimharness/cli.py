@@ -9,11 +9,13 @@ from rich.console import Console
 from rich.table import Table
 
 from . import __version__
+from .client import ModelTier
 from .ledger import (
     render_savings_console,
     render_savings_markdown,
     simulate_snowball_baseline,
 )
+from .plugins import discover_plugins, run_plugin_pipe
 from .runner import run_pipeline
 
 app = typer.Typer(
@@ -21,6 +23,8 @@ app = typer.Typer(
     help="Anti-context-snowball lightweight AI harness: stateless one-shot + local verify + minimal-slice repair.",
     add_completion=False,
 )
+plugins_app = typer.Typer(help="Inspect built-in and custom composable slimharness plugins.")
+app.add_typer(plugins_app, name="plugins")
 console = Console()
 
 
@@ -112,6 +116,65 @@ def benchmark() -> None:
         )
 
     console.print(table)
+
+
+@plugins_app.command("list")
+def plugins_list(
+    plugins_dir: Path | None = typer.Option(None, "--plugins-dir", help="Optional custom plugins directory"),
+) -> None:
+    """List available composable plugins and their estimated per-run token cost."""
+    items = discover_plugins(plugins_dir)
+    if not items:
+        console.print("[yellow]No plugins found.[/yellow]")
+        return
+
+    table = Table(title="slimharness Built-in Plugin Registry")
+    table.add_column("Plugin", style="bold cyan")
+    table.add_column("Category")
+    table.add_column("Est. Tokens", justify="right", style="green")
+    table.add_column("Outputs")
+    table.add_column("Description")
+    for p in items:
+        table.add_row(
+            p.name,
+            p.category,
+            f"~{p.estimated_tokens:,}",
+            ", ".join(p.outputs) or "-",
+            p.description,
+        )
+    console.print(table)
+
+
+@app.command()
+def pipe(
+    plugin_names: list[str] = typer.Argument(..., help="Ordered plugin names to chain (e.g. code-scaffold pytest-fixer)"),
+    workdir: Path = typer.Option(Path("./.slimharness_pipe"), "--workdir", "-w", help="Shared artifact workspace"),
+    input_file: list[Path] = typer.Option([], "--input", "-i", help="Seed input file(s) for step 1"),
+    plugins_dir: Path | None = typer.Option(None, "--plugins-dir", help="Optional custom plugins directory"),
+    base_url: str = typer.Option("${SLIMHARNESS_BASE_URL}", "--base-url", help="OpenAI-compatible base URL"),
+    api_key: str = typer.Option("${SLIMHARNESS_API_KEY}", "--api-key", help="API key or ${ENV_VAR}"),
+    model: str = typer.Option("${SLIMHARNESS_MODEL}", "--model", help="Model name or ${ENV_VAR}"),
+    report_out: Path | None = typer.Option(None, "--report-out", help="Write Markdown savings report to file"),
+) -> None:
+    """Chain multiple plugins so verified outputs from step N feed directly into step N+1."""
+    tier = ModelTier(name="pipe-tier", base_url=base_url, api_key=api_key, model=model)
+    outcome = run_plugin_pipe(
+        plugin_names,
+        workdir=workdir,
+        primary_tier=tier,
+        input_files=input_file,
+        plugins_dir=plugins_dir,
+    )
+    if report_out:
+        report_out.parent.mkdir(parents=True, exist_ok=True)
+        report_out.write_text(render_savings_markdown(outcome.report), encoding="utf-8")
+
+    render_savings_console(outcome.report, console=console)
+    if not outcome.success:
+        last = outcome.steps[-1]
+        console.print(f"[red]Plugin '{last.plugin_name}' failed verification:[/red]")
+        console.print(last.verify.summary)
+        raise typer.Exit(code=1)
 
 
 @app.command()

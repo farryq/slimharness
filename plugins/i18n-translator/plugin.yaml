@@ -1,0 +1,12 @@
+name: i18n-translator
+version: "0.1.0"
+category: localization
+description: Translate JSON locale files while deterministically preserving 100% of keys and {placeholders}.
+estimated_tokens: 900
+inputs:
+  - "source.json"
+outputs:
+  - "translated.json"
+default_output_file: translated.json
+verify_script: verify.py
+max_repairs: 2

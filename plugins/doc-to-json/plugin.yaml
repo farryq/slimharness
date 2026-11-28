@@ -1,0 +1,13 @@
+name: doc-to-json
+version: "0.1.0"
+category: data
+description: Extract structured fields from unstructured text into strict JSON validated against schema.json.
+estimated_tokens: 700
+inputs:
+  - "*.txt"
+  - "schema.json"
+outputs:
+  - "extracted.json"
+default_output_file: extracted.json
+verify_script: verify.py
+max_repairs: 2

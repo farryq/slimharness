@@ -30,5 +30,7 @@ jobs:
       - name: Run pytest
         run: pytest -v
 
-      - name: Verify CLI benchmark
-        run: slimharness benchmark
+      - name: Verify CLI benchmark and plugin registry
+        run: |
+          slimharness benchmark
+          slimharness plugins list
