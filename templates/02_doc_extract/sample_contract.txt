@@ -1,0 +1,10 @@
+MASTER SOFTWARE SERVICES AGREEMENT
+Contract ID: MSA-2026-0842
+Effective Date: 2026-03-01
+Vendor: Acme Cloud Analytics Inc.
+Client: Northstar Robotics Ltd.
+Annual Contract Value: USD 48,000
+Payment Terms: Net 30 days
+Auto-Renewal: Yes (12-month renewal unless 60 days written notice is provided)
+Governing Law: State of Delaware, USA
+SLA Uptime Guarantee: 99.95%

@@ -1,0 +1,25 @@
+name: "02_doc_extract"
+description: "Extract structured contract metadata into extracted.json and validate locally against schema.json."
+prompt: |
+  Extract the contract metadata from `sample_contract.txt` into a single JSON object that strictly conforms to `schema.json`.
+  Output ONLY `<file path="extracted.json">...</file>` containing valid JSON with no extra keys.
+context_files:
+  - "sample_contract.txt"
+  - "schema.json"
+seed_files:
+  - "schema.json"
+  - "validate_schema.py"
+default_output_file: "extracted.json"
+verify_command: "python validate_schema.py extracted.json schema.json"
+max_repairs: 2
+baseline_turns: 30
+
+primary_tier:
+  name: "fast-tier"
+  base_url: "${SLIMHARNESS_BASE_URL}"
+  api_key: "${SLIMHARNESS_API_KEY}"
+  model: "${SLIMHARNESS_MODEL}"
+  input_per_1m: 0.20
+  output_per_1m: 0.80
+  temperature: 0.0
+  max_tokens: 1024

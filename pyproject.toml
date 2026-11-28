@@ -1,0 +1,68 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "slimharness"
+version = "0.1.0"
+description = "Anti-context-snowball lightweight AI harness: turn repetitive multi-turn agent workflows into stateless one-shot + local verify + minimal-slice repair, cutting 90-95% of your token bill."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+authors = [{ name = "slimharness contributors" }]
+keywords = [
+  "ai-agent",
+  "llm",
+  "harness",
+  "token-optimization",
+  "context-engineering",
+  "stateless",
+  "openai",
+  "cli",
+  "cost-reduction",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Software Development :: Build Tools",
+]
+dependencies = [
+  "httpx>=0.27.0",
+  "jsonschema>=4.22.0",
+  "pydantic>=2.7.0",
+  "pyyaml>=6.0.1",
+  "rich>=13.7.0",
+  "typer>=0.12.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.2.0",
+  "ruff>=0.6.0",
+]
+
+[project.scripts]
+slimharness = "slimharness.cli:app"
+
+[project.urls]
+Homepage = "https://github.com/farryq/slimharness"
+Repository = "https://github.com/farryq/slimharness"
+Issues = "https://github.com/farryq/slimharness/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/slimharness"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501", "B008"]

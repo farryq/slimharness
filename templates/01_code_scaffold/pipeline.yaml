@@ -1,0 +1,16 @@
+name: "01_code_scaffold"
+description: "Generate a Python token-bucket rate limiter and pytest suite from SPEC.md, then auto-repair until pytest passes."
+prompt_file: "SPEC.md"
+verify_command: "pytest -q"
+max_repairs: 2
+baseline_turns: 50
+
+primary_tier:
+  name: "fast-tier"
+  base_url: "${SLIMHARNESS_BASE_URL}"
+  api_key: "${SLIMHARNESS_API_KEY}"
+  model: "${SLIMHARNESS_MODEL}"
+  input_per_1m: 0.20
+  output_per_1m: 0.80
+  temperature: 0.1
+  max_tokens: 4096

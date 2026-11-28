@@ -1,0 +1,26 @@
+name: "03_legacy_migrate"
+description: "Migrate legacy_calc.py to typed Python 3.11+ pricing.py while passing regression tests."
+prompt: |
+  Refactor `legacy_calc.py` into a clean, fully type-annotated Python 3.11+ module `pricing.py`:
+  - Define `@dataclass(frozen=True) class LineItem` with `name: str`, `price: float`, `qty: int`.
+  - Implement `calc_total(items, tax_rate=0.08, discount=0.0) -> float` supporting BOTH `LineItem` instances and legacy dicts (`{"price": ..., "qty": ...}`).
+  - Raise `ValueError` if `discount < 0` or `discount >= 1` or `tax_rate < 0`.
+  Output ONLY `<file path="pricing.py">...</file>`.
+context_files:
+  - "legacy_calc.py"
+  - "test_pricing.py"
+seed_files:
+  - "test_pricing.py"
+verify_command: "pytest -q"
+max_repairs: 2
+baseline_turns: 50
+
+primary_tier:
+  name: "fast-tier"
+  base_url: "${SLIMHARNESS_BASE_URL}"
+  api_key: "${SLIMHARNESS_API_KEY}"
+  model: "${SLIMHARNESS_MODEL}"
+  input_per_1m: 0.20
+  output_per_1m: 0.80
+  temperature: 0.1
+  max_tokens: 2048
