@@ -15,7 +15,7 @@ from .ledger import (
     render_savings_markdown,
     simulate_snowball_baseline,
 )
-from .plugins import discover_plugins, run_plugin_pipe
+from .plugins import discover_plugins, get_plugin, run_plugin_pipe
 from .runner import run_pipeline
 
 app = typer.Typer(
@@ -143,6 +143,21 @@ def plugins_list(
             p.description,
         )
     console.print(table)
+
+
+@plugins_app.command("info")
+def plugins_info(
+    name: str = typer.Argument(..., help="Plugin name to inspect"),
+    plugins_dir: Path | None = typer.Option(None, "--plugins-dir", help="Optional custom plugins directory"),
+) -> None:
+    """Inspect a plugin's manifest, inputs, outputs, and prompt preview."""
+    p = get_plugin(name, plugins_dir=plugins_dir)
+    prompt_preview = (Path(p.plugin_dir) / "prompt.md").read_text(encoding="utf-8").strip()
+    console.print(f"[bold cyan]{p.name}[/bold cyan] v{p.version} ({p.category}) · ~{p.estimated_tokens:,} tokens/run")
+    console.print(f"Description: {p.description}")
+    console.print(f"Inputs: {', '.join(p.inputs) or '-'}  →  Outputs: {', '.join(p.outputs) or '-'}")
+    console.print(f"Verifier: {p.verify_script} (max_repairs={p.max_repairs})\n")
+    console.print(prompt_preview)
 
 
 @app.command()

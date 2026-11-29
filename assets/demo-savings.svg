@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 340" width="880" height="340">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#0b1120"/>
+    </linearGradient>
+  </defs>
+  <rect x="14" y="10" width="852" height="316" rx="14" fill="url(#bg)" stroke="#1e293b" stroke-width="1.5"/>
+  <rect x="14" y="10" width="852" height="36" rx="14" fill="#1e293b"/>
+  <rect x="14" y="34" width="852" height="12" fill="#1e293b"/>
+  <circle cx="38" cy="28" r="6" fill="#ef4444"/>
+  <circle cx="58" cy="28" r="6" fill="#f59e0b"/>
+  <circle cx="78" cy="28" r="6" fill="#22c55e"/>
+  <text x="440" y="32" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13">slimharness run templates/01_code_scaffold/pipeline.yaml</text>
+
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13.5">
+    <text x="36" y="72" fill="#38bdf8">$ slimharness run templates/01_code_scaffold/pipeline.yaml</text>
+
+    <rect x="36" y="92" width="808" height="92" rx="8" fill="#0b1120" stroke="#22c55e" stroke-width="1.5"/>
+    <text x="54" y="118" fill="#e2e8f0">Pipeline: <tspan font-weight="700" fill="#ffffff">01_code_scaffold</tspan>   Status: <tspan font-weight="700" fill="#4ade80">PASSED</tspan>   LLM Calls: <tspan font-weight="700" fill="#ffffff">1</tspan></text>
+    <text x="54" y="144" fill="#cbd5e1">slimharness: <tspan font-weight="700" fill="#38bdf8">2,618 tokens ($0.0019)</tspan>  vs  50-turn Agent: <tspan fill="#f87171">1,720,000 tokens ($5.37)</tspan></text>
+    <text x="54" y="170" fill="#4ade80" font-weight="700">Savings: -1,717,382 tokens (99.8%) · -$5.3681 (100.0%)</text>
+
+    <rect x="36" y="204" width="808" height="28" rx="4" fill="#1e293b"/>
+    <text x="48" y="223" fill="#94a3b8" font-weight="700">#</text>
+    <text x="86" y="223" fill="#94a3b8" font-weight="700">Stage</text>
+    <text x="196" y="223" fill="#94a3b8" font-weight="700">Tier / Model</text>
+    <text x="416" y="223" fill="#94a3b8" font-weight="700">Prompt</text>
+    <text x="506" y="223" fill="#94a3b8" font-weight="700">Completion</text>
+    <text x="626" y="223" fill="#94a3b8" font-weight="700">Total</text>
+    <text x="726" y="223" fill="#94a3b8" font-weight="700">Cost</text>
+
+    <text x="48" y="252" fill="#e2e8f0">1</text>
+    <text x="86" y="252" fill="#e2e8f0">one-shot</text>
+    <text x="196" y="252" fill="#cbd5e1">fast-tier (sonnet-4-5)</text>
+    <text x="416" y="252" fill="#e2e8f0">342</text>
+    <text x="506" y="252" fill="#e2e8f0">2,276</text>
+    <text x="626" y="252" fill="#38bdf8" font-weight="700">2,618</text>
+    <text x="726" y="252" fill="#4ade80">$0.00189</text>
+
+    <text x="36" y="294" fill="#94a3b8">Composable plugins: <tspan fill="#cbd5e1">slimharness pipe code-scaffold pytest-fixer --input SPEC.md</tspan></text>
+  </g>
+</svg>

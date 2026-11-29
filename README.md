@@ -4,12 +4,17 @@
 
 **Stop paying the context-snowball tax. Turn repetitive multi-turn AI agent workflows into stateless one-shot + local verification + minimal-slice repair — cutting 90%–99% of your token bill.**
 
+[![CI](https://github.com/farryq/slimharness/actions/workflows/ci.yml/badge.svg)](https://github.com/farryq/slimharness/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python >= 3.11](https://img.shields.io/badge/Python-%3E%3D3.11-3776AB?logo=python&logoColor=white)](https://python.org)
 [![OpenAI Compatible](https://img.shields.io/badge/API-Any%20OpenAI--Compatible%20Endpoint-16a34a)](#quick-start-30-seconds)
 [![Zero Heavy Deps](https://img.shields.io/badge/Design-Stateless%20%C2%B7%20Zero%20Framework%20Bloat-0ea5e9)](#architecture)
 
 [English](README.md) · [简体中文](README_CN.md) · [Real Benchmark](#real-verified-benchmark) · [Quick Start](#quick-start-30-seconds) · [Templates](#built-in-templates) · [Architecture](#architecture)
+
+<br/>
+
+<img src="assets/demo-savings.svg" alt="slimharness live token savings report" width="840"/>
 
 </div>
 
