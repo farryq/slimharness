@@ -20,6 +20,9 @@ def test_discover_all_builtin_plugins_and_cli_list():
         "code-scaffold",
         "pytest-fixer",
         "lint-fixer",
+        "security-audit",
+        "pyproject-packager",
+        "github-actions-ci",
         "readme-doc-gen",
         "doc-to-json",
         "i18n-translator",
@@ -259,3 +262,71 @@ def test_lifecycle_atomic_verifiers_catch_empty_sections_and_hallucinations(tmp_
     assert _run("readme-doc-gen", r_dir).returncode != 0
     (r_dir / "README.md").write_text("# Slugify\n```python\nfrom slugify import slug\n```\n", encoding="utf-8")
     assert _run("readme-doc-gen", r_dir).returncode == 0
+
+
+def test_shippable_last_mile_verifiers_and_dotfile_preservation(tmp_path: Path):
+    from slimharness.parser import parse_structured_files, safe_write_files
+
+    def _run(name: str, work: Path) -> subprocess.CompletedProcess[str]:
+        p = get_plugin(name)
+        return subprocess.run(
+            [sys.executable, str(Path(p.plugin_dir) / p.verify_script)],
+            cwd=work,
+            capture_output=True,
+            text=True,
+        )
+
+    # 1. security-audit: blocks eval() and shell=True, passes clean code + pytest
+    sec_dir = tmp_path / "sec"
+    sec_dir.mkdir()
+    (sec_dir / "app.py").write_text("def calc(expr: str):\n    return eval(expr)\n", encoding="utf-8")
+    (sec_dir / "security_report.json").write_text(
+        json.dumps({"passed": True, "summary": "Claimed clean", "findings": []}), encoding="utf-8"
+    )
+    bad_sec = _run("security-audit", sec_dir)
+    assert bad_sec.returncode != 0
+    assert "unsafe-eval" in bad_sec.stderr
+
+    (sec_dir / "app.py").write_text("def add(a: int, b: int) -> int:\n    return a + b\n", encoding="utf-8")
+    (sec_dir / "test_app.py").write_text("from app import add\ndef test_add():\n    assert add(1, 2) == 3\n", encoding="utf-8")
+    assert _run("security-audit", sec_dir).returncode == 0
+
+    # 2. pyproject-packager: blocks hallucinated py-modules, passes grounded pyproject.toml
+    pkg_dir = tmp_path / "pkg"
+    pkg_dir.mkdir()
+    (pkg_dir / "calc.py").write_text("def add(a: int, b: int) -> int:\n    return a + b\n", encoding="utf-8")
+    (pkg_dir / "pyproject.toml").write_text(
+        '[build-system]\nrequires = ["setuptools>=68"]\nbuild-backend = "setuptools.build_meta"\n\n'
+        '[project]\nname = "demo-calc"\nversion = "0.1.0"\ndescription = "Demo"\nrequires-python = ">=3.11"\n\n'
+        '[tool.setuptools]\npy-modules = ["ghost_module"]\n',
+        encoding="utf-8",
+    )
+    assert _run("pyproject-packager", pkg_dir).returncode != 0
+
+    (pkg_dir / "pyproject.toml").write_text(
+        '[build-system]\nrequires = ["setuptools>=68"]\nbuild-backend = "setuptools.build_meta"\n\n'
+        '[project]\nname = "demo-calc"\nversion = "0.1.0"\ndescription = "Demo"\nrequires-python = ">=3.11"\n\n'
+        '[tool.setuptools]\npy-modules = ["calc"]\n',
+        encoding="utf-8",
+    )
+    assert _run("pyproject-packager", pkg_dir).returncode == 0
+
+    # 3. github-actions-ci: preserves leading dot in `.github/workflows/ci.yml` and validates steps
+    ci_dir = tmp_path / "ci"
+    ci_dir.mkdir()
+    (ci_dir / "test_calc.py").write_text("def test_ok():\n    assert True\n", encoding="utf-8")
+    parsed = parse_structured_files(
+        '<file path=".github/workflows/ci.yml">\n'
+        "name: CI\n"
+        "on:\n  push:\n    branches: [main]\n  pull_request:\n"
+        "jobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n"
+        "      - uses: actions/checkout@v4\n"
+        "      - uses: actions/setup-python@v5\n        with:\n          python-version: '3.11'\n"
+        "      - run: ruff check .\n"
+        "      - run: pytest -v\n"
+        "</file>"
+    )
+    assert parsed[0].path == ".github/workflows/ci.yml"
+    safe_write_files(parsed, ci_dir)
+    assert (ci_dir / ".github" / "workflows" / "ci.yml").exists()
+    assert _run("github-actions-ci", ci_dir).returncode == 0

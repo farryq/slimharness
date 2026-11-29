@@ -20,7 +20,7 @@ runner = CliRunner()
 
 def test_registry_doctor_is_100_percent_healthy():
     expected_count = len(discover_plugins())
-    assert expected_count >= 13
+    assert expected_count >= 16
 
     rep = doctor_registry()
     assert rep.plugins_checked == expected_count
@@ -69,15 +69,18 @@ def test_catalog_json_and_planner_auto_assembly():
     parsed = json.loads(res_cat.stdout)
     assert parsed["plugin_count"] == expected_count
 
-    # English goal -> auto-assembles compatible chain in exact right order (pytest-fixer before lint-fixer!)
+    # English goal -> auto-assembles compatible chain in exact right order (pytest-fixer -> lint-fixer -> security -> package -> ci -> readme!)
     plan_en = plan_pipeline(
-        "Turn idea into spec, scaffold python module, fix pytest tests, run ruff lint, and write README"
+        "Turn idea into spec, scaffold python module, fix pytest tests, run ruff lint, security audit, package pyproject, add GitHub Actions CI, and write README"
     )
     assert plan_en.plugins == [
         "spec-normalizer",
         "code-scaffold",
         "pytest-fixer",
         "lint-fixer",
+        "security-audit",
+        "pyproject-packager",
+        "github-actions-ci",
         "readme-doc-gen",
     ]
     assert plan_en.compatibility.compatible is True

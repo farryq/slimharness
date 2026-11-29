@@ -113,7 +113,7 @@ slimharness run ./my-scaffold/pipeline.yaml --report-out savings.md
 Compose stateless AI building blocks like Unix pipes — every plugin ships its own `plugin.yaml` + `prompt.md` + deterministic `verify.py`. Verified artifacts from Step N automatically feed into Step N+1 with **zero chat-history bloat**:
 
 ```bash
-# List all 10 built-in plugins (or filter with --category)
+# List all 16 built-in plugins (or filter with --category)
 slimharness plugins list
 
 # Inspect any plugin's manifest, inputs, outputs & prompt
@@ -126,12 +126,12 @@ slimharness plugins new my-custom-plugin --category coding
 slimharness pipe code-scaffold pytest-fixer --input SPEC.md --workdir ./out
 ```
 
-### Built-in Plugins (13 Ready-to-Compose Blocks)
+### Built-in Plugins (16 Ready-to-Compose Blocks)
 
-Flagship 6-stage AI Coding Lifecycle (`idea.txt` → `SPEC` → `Code` → `Pytest` → `Ruff Lint` → `README` → `Code Review`):
+Flagship 9-stage **Idea → Shippable Open-Source Repo** Lifecycle (`idea.txt` → `SPEC` → `Code` → `Pytest` → `Ruff Lint` → `Security Audit` → `pyproject.toml` → `GitHub Actions CI` → `README` → `Code Review`):
 
 ```bash
-slimharness pipe spec-normalizer code-scaffold pytest-fixer lint-fixer readme-doc-gen pr-diff-review --input idea.txt --workdir ./out
+slimharness pipe spec-normalizer code-scaffold pytest-fixer lint-fixer security-audit pyproject-packager github-actions-ci readme-doc-gen pr-diff-review --input idea.txt --workdir ./out
 ```
 
 | Plugin | Category | Est. Tokens / Run | Deterministic Verifier (`verify.py`) |
@@ -140,6 +140,9 @@ slimharness pipe spec-normalizer code-scaffold pytest-fixer lint-fixer readme-do
 | [`code-scaffold`](plugins/code-scaffold) | `coding` | ~2,500 | AST syntax check + verifies `test_*.py` presence |
 | [`pytest-fixer`](plugins/pytest-fixer) | `testing` | ~1,200 | Runs `pytest -q` and applies minimal-slice fixes |
 | [`lint-fixer`](plugins/lint-fixer) | `quality` | ~950 | Runs `ruff check` + re-verifies `pytest -q` so lint never breaks tests |
+| [`security-audit`](plugins/security-audit) | `security` | ~1,000 | AST + regex scan for secrets, `eval`/`exec`, `shell=True`, `pickle`, SQLi + `pytest` |
+| [`pyproject-packager`](plugins/pyproject-packager) | `packaging` | ~750 | `tomllib` validation + anti-hallucination check on workspace modules/scripts |
+| [`github-actions-ci`](plugins/github-actions-ci) | `devops` | ~750 | Validates `.github/workflows/ci.yml` YAML, checkout/python, `ruff` & `pytest` |
 | [`readme-doc-gen`](plugins/readme-doc-gen) | `docs` | ~900 | Verifies H1, code blocks, and real workspace module references |
 | [`pr-diff-review`](plugins/pr-diff-review) | `review` | ~1,100 | Validates structured `review.json` (`severity`, `file`, `issue`, `fix`) |
 | [`changelog-gen`](plugins/changelog-gen) | `release` | ~650 | Validates Keep-a-Changelog Markdown headings & bullet items |

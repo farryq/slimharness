@@ -27,7 +27,9 @@ JSON_FENCE_RE = re.compile(r'```(?:json)?\s*\n(.*?)```', re.DOTALL | re.IGNORECA
 
 def _clean_path(raw: str) -> str:
     cleaned = raw.strip().strip("`").strip('"').strip("'").replace("\\", "/")
-    return cleaned.lstrip("./")
+    while cleaned.startswith("./"):
+        cleaned = cleaned[2:]
+    return cleaned.lstrip("/")
 
 
 def parse_structured_files(

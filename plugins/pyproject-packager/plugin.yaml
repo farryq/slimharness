@@ -1,0 +1,24 @@
+name: pyproject-packager
+version: "0.1.0"
+category: packaging
+description: Generate a valid, grounded pyproject.toml matching actual workspace Python modules and dependencies.
+estimated_tokens: 750
+inputs:
+  - "*.py"
+  - "SPEC.md"
+outputs:
+  - "pyproject.toml"
+requires_tags:
+  - python-code
+produces_tags:
+  - python-package
+compatible_next:
+  - github-actions-ci
+  - readme-doc-gen
+  - dockerfile-gen
+  - pr-diff-review
+  - changelog-gen
+conflicts_with: []
+default_output_file: pyproject.toml
+verify_script: verify.py
+max_repairs: 2

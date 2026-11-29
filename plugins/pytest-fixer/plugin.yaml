@@ -16,6 +16,9 @@ produces_tags:
   - verified-tests
 compatible_next:
   - lint-fixer
+  - security-audit
+  - pyproject-packager
+  - github-actions-ci
   - readme-doc-gen
   - dockerfile-gen
   - changelog-gen

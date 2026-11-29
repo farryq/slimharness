@@ -13,6 +13,9 @@ produces_tags:
   - python-code
   - linted-code
 compatible_next:
+  - security-audit
+  - pyproject-packager
+  - github-actions-ci
   - readme-doc-gen
   - dockerfile-gen
   - pr-diff-review

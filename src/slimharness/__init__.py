@@ -52,4 +52,4 @@ __all__ = [
     "safe_write_files",
     "validate_pipe_compatibility",
 ]
-__version__ = "0.5.0"
+__version__ = "0.6.0"

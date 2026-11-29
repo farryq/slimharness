@@ -1,0 +1,26 @@
+name: security-audit
+version: "0.1.0"
+category: security
+description: Audit Python code for hardcoded secrets, unsafe eval/exec, shell=True, pickle/yaml risks, and SQL injection; fix findings and emit security_report.json.
+estimated_tokens: 1000
+inputs:
+  - "*.py"
+outputs:
+  - "security_report.json"
+  - "*.py"
+requires_tags:
+  - python-code
+produces_tags:
+  - python-code
+  - security-audited
+compatible_next:
+  - pyproject-packager
+  - github-actions-ci
+  - readme-doc-gen
+  - dockerfile-gen
+  - pr-diff-review
+  - changelog-gen
+conflicts_with: []
+default_output_file: security_report.json
+verify_script: verify.py
+max_repairs: 2

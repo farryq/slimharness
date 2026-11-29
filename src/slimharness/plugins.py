@@ -81,6 +81,26 @@ class PipeOutcome(BaseModel):
 
 VERIFIED_RECIPES: list[dict[str, Any]] = [
     {
+        "id": "idea-to-shippable-repo",
+        "title": "Idea -> SPEC -> Code -> Pytest -> Ruff Lint -> Security Audit -> pyproject.toml -> GitHub Actions CI -> README -> Review",
+        "plugins": [
+            "spec-normalizer",
+            "code-scaffold",
+            "pytest-fixer",
+            "lint-fixer",
+            "security-audit",
+            "pyproject-packager",
+            "github-actions-ci",
+            "readme-doc-gen",
+            "pr-diff-review",
+        ],
+        "command": (
+            "slimharness pipe spec-normalizer code-scaffold pytest-fixer lint-fixer "
+            "security-audit pyproject-packager github-actions-ci readme-doc-gen pr-diff-review "
+            "--input idea.txt --workdir ./out"
+        ),
+    },
+    {
         "id": "idea-to-reviewed-repo",
         "title": "Idea -> SPEC -> Code -> Pytest -> Ruff Lint -> README -> Code Review",
         "plugins": [
@@ -429,8 +449,11 @@ def plan_pipeline(goal: str, *, plugins_dir: str | Path | None = None) -> PlanRe
         ("code-scaffold", ("scaffold", "python", "module", "implement", "feature", "code", "生成代码", "脚手架")),
         ("pytest-fixer", ("pytest", "test", "fix test", "unit test", "单测", "测试")),
         ("lint-fixer", ("lint", "ruff", "format", "clean code", "代码规范", "静态检查")),
+        ("security-audit", ("security", "audit", "vuln", "secret", "cve", "安全", "漏洞")),
+        ("pyproject-packager", ("pyproject", "package", "pip install", "wheel", "packaging", "打包")),
+        ("github-actions-ci", ("github actions", "ci.yml", "ci/cd", "ci workflow", "actions workflow", "持续集成")),
         ("readme-doc-gen", ("readme", "documentation", "docs", "写文档", "生成文档")),
-        ("pr-diff-review", ("review", "diff", "audit", "pr", "代码审查")),
+        ("pr-diff-review", ("review", "diff", "pull request", "pr review", "代码审查")),
         ("dockerfile-gen", ("docker", "container", "dockerfile", "容器")),
         ("changelog-gen", ("changelog", "release note", "commits", "发布日志", "更新日志")),
     ]

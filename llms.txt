@@ -12,14 +12,17 @@ slimharness plugins doctor        # Verify all plugins are self-consistent & con
 slimharness plan "<user goal>"    # Auto-assemble a verified command for any goal
 ```
 
-## 2. Built-in Composable Plugins (13 Verified, Zero-Conflict Blocks)
+## 2. Built-in Composable Plugins (16 Verified, Zero-Conflict Blocks)
 
 | Plugin | Category | Inputs | Outputs | Est. Tokens | Compatible Next |
 | :--- | :--- | :--- | :--- | ---: | :--- |
 | `spec-normalizer` | `planning` | `idea.txt`, `*.md` | `SPEC.md` | ~800 | `code-scaffold`, `sql-migrator`, `openapi-spec` |
 | `code-scaffold` | `coding` | `SPEC.md`, `openapi.yaml`, `migration.sql` | `*.py`, `test_*.py` | ~2,500 | `pytest-fixer`, `dockerfile-gen`, `pr-diff-review` |
-| `pytest-fixer` | `testing` | `*.py`, `test_*.py` | `*.py` | ~1,200 | `lint-fixer`, `readme-doc-gen`, `dockerfile-gen`, `changelog-gen`, `pr-diff-review` |
-| `lint-fixer` | `quality` | `*.py` | `*.py` | ~950 | `readme-doc-gen`, `dockerfile-gen`, `pr-diff-review`, `changelog-gen` |
+| `pytest-fixer` | `testing` | `*.py`, `test_*.py` | `*.py` | ~1,200 | `lint-fixer`, `security-audit`, `pyproject-packager`, `github-actions-ci`, `readme-doc-gen`, `dockerfile-gen`, `changelog-gen`, `pr-diff-review` |
+| `lint-fixer` | `quality` | `*.py` | `*.py` | ~950 | `security-audit`, `pyproject-packager`, `github-actions-ci`, `readme-doc-gen`, `dockerfile-gen`, `pr-diff-review`, `changelog-gen` |
+| `security-audit` | `security` | `*.py` | `security_report.json`, `*.py` | ~1,000 | `pyproject-packager`, `github-actions-ci`, `readme-doc-gen`, `dockerfile-gen`, `pr-diff-review`, `changelog-gen` |
+| `pyproject-packager` | `packaging` | `*.py`, `SPEC.md` | `pyproject.toml` | ~750 | `github-actions-ci`, `readme-doc-gen`, `dockerfile-gen`, `pr-diff-review`, `changelog-gen` |
+| `github-actions-ci` | `devops` | `pyproject.toml`, `*.py`, `test_*.py` | `.github/workflows/ci.yml` | ~750 | `readme-doc-gen`, `dockerfile-gen`, `pr-diff-review`, `changelog-gen` |
 | `readme-doc-gen` | `docs` | `*.py`, `SPEC.md` | `README.md` | ~900 | `pr-diff-review`, `changelog-gen` |
 | `pr-diff-review` | `review` | `diff.patch`, `*.py` | `review.json` | ~1,100 | `changelog-gen` |
 | `changelog-gen` | `release` | `commits.txt`, `review.json` | `RELEASE_NOTES.md` | ~650 | — |
@@ -42,6 +45,9 @@ slimharness plan "<user goal>"    # Auto-assemble a verified command for any goa
 ## 4. Verified One-Click Recipes
 
 ```bash
+# Full 9-Stage Shippable Repo Lifecycle: Idea -> SPEC -> Code -> Pytest -> Ruff -> Security -> pyproject.toml -> GitHub Actions CI -> README -> Review
+slimharness pipe spec-normalizer code-scaffold pytest-fixer lint-fixer security-audit pyproject-packager github-actions-ci readme-doc-gen pr-diff-review --input idea.txt --workdir ./out
+
 # Full 6-Stage AI Coding Lifecycle: Idea -> SPEC -> Code -> Pytest -> Ruff Lint -> README -> Review
 slimharness pipe spec-normalizer code-scaffold pytest-fixer lint-fixer readme-doc-gen pr-diff-review --input idea.txt --workdir ./out
 

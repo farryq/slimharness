@@ -1,0 +1,24 @@
+name: github-actions-ci
+version: "0.1.0"
+category: devops
+description: Generate a validated .github/workflows/ci.yml running pytest and ruff lint on push and pull_request.
+estimated_tokens: 750
+inputs:
+  - "pyproject.toml"
+  - "*.py"
+  - "test_*.py"
+outputs:
+  - ".github/workflows/ci.yml"
+requires_tags:
+  - python-code
+produces_tags:
+  - ci-workflow
+compatible_next:
+  - readme-doc-gen
+  - dockerfile-gen
+  - pr-diff-review
+  - changelog-gen
+conflicts_with: []
+default_output_file: .github/workflows/ci.yml
+verify_script: verify.py
+max_repairs: 2
