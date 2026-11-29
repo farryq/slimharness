@@ -113,22 +113,33 @@ slimharness run ./my-scaffold/pipeline.yaml --report-out savings.md
 Compose stateless AI building blocks like Unix pipes — every plugin ships its own `plugin.yaml` + `prompt.md` + deterministic `verify.py`. Verified artifacts from Step N automatically feed into Step N+1 with **zero chat-history bloat**:
 
 ```bash
-# List all built-in plugins and their estimated per-run token cost
+# List all 10 built-in plugins (or filter with --category)
 slimharness plugins list
+
+# Inspect any plugin's manifest, inputs, outputs & prompt
+slimharness plugins info code-scaffold
+
+# Scaffold your own custom 3-file plugin in 1 second
+slimharness plugins new my-custom-plugin --category coding
 
 # Chain plugins: scaffold from SPEC.md -> auto-verify & fix with pytest
 slimharness pipe code-scaffold pytest-fixer --input SPEC.md --workdir ./out
 ```
 
-### Built-in Plugins (5 Ready-to-Compose Blocks)
+### Built-in Plugins (10 Ready-to-Compose Blocks)
 
 | Plugin | Category | Est. Tokens / Run | Deterministic Verifier (`verify.py`) |
 | :--- | :--- | :---: | :--- |
-| [`code-scaffold`](plugins/code-scaffold) | `coding` | ~2,500 | Compiles generated `.py` modules + checks `test_*.py` presence |
+| [`code-scaffold`](plugins/code-scaffold) | `coding` | ~2,500 | AST syntax check + verifies `test_*.py` presence |
 | [`pytest-fixer`](plugins/pytest-fixer) | `testing` | ~1,200 | Runs `pytest -q` and applies minimal-slice fixes |
 | [`doc-to-json`](plugins/doc-to-json) | `data` | ~700 | Validates JSON syntax & optional `schema.json` via `jsonschema` |
 | [`i18n-translator`](plugins/i18n-translator) | `localization` | ~900 | Enforces 100% key parity & `{placeholder}` preservation |
 | [`pr-diff-review`](plugins/pr-diff-review) | `review` | ~1,100 | Validates structured `review.json` (`severity`, `file`, `issue`, `fix`) |
+| [`sql-migrator`](plugins/sql-migrator) | `database` | ~900 | Executes `migration.sql` twice in SQLite to prove validity & idempotency |
+| [`dockerfile-gen`](plugins/dockerfile-gen) | `devops` | ~800 | Lints pinned base tags, non-root `USER`, `CMD`, and zero secrets |
+| [`openapi-spec`](plugins/openapi-spec) | `api` | ~1,400 | Validates OpenAPI 3.x YAML structure (`info`, `paths`, operations) |
+| [`latex-table`](plugins/latex-table) | `research` | ~700 | Verifies balanced `table`/`tabular` environments & `booktabs` rules |
+| [`changelog-gen`](plugins/changelog-gen) | `release` | ~650 | Validates Keep-a-Changelog Markdown headings & bullet items |
 
 > **Community Plugins & Enterprise Custom Plugins**: Adding a new plugin takes 3 tiny files (`plugin.yaml`, `prompt.md`, `verify.py`). PRs for TypeScript, Go, Rust, SQL, and CI plugins are welcome — and we also build **custom internal plugin suites for enterprise teams**!
 

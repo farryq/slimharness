@@ -1,0 +1,12 @@
+name: sql-migrator
+version: "0.1.0"
+category: database
+description: Generate safe, idempotent SQL schema migrations and verify them locally against SQLite.
+estimated_tokens: 900
+inputs:
+  - "schema_request.md"
+outputs:
+  - "migration.sql"
+default_output_file: migration.sql
+verify_script: verify.py
+max_repairs: 2

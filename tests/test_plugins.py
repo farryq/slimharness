@@ -12,7 +12,7 @@ from slimharness.plugins import discover_plugins, get_plugin, run_plugin_pipe
 runner = CliRunner()
 
 
-def test_discover_all_5_builtin_plugins_and_cli_list():
+def test_discover_all_10_builtin_plugins_and_cli_list():
     plugins = discover_plugins()
     names = {p.name for p in plugins}
     assert {
@@ -21,6 +21,11 @@ def test_discover_all_5_builtin_plugins_and_cli_list():
         "doc-to-json",
         "i18n-translator",
         "pr-diff-review",
+        "sql-migrator",
+        "dockerfile-gen",
+        "openapi-spec",
+        "latex-table",
+        "changelog-gen",
     }.issubset(names)
 
     for p in plugins:
@@ -31,8 +36,12 @@ def test_discover_all_5_builtin_plugins_and_cli_list():
 
     res = runner.invoke(app, ["plugins", "list"])
     assert res.exit_code == 0
-    assert "code-scaffold" in res.stdout
-    assert "pr-diff-review" in res.stdout
+    assert "10 plugins" in res.stdout
+    assert "sql-migrator" in res.stdout
+
+    res_cat = runner.invoke(app, ["plugins", "list", "--category", "research"])
+    assert res_cat.exit_code == 0
+    assert "latex-table" in res_cat.stdout
 
 
 def test_i18n_translator_verifier_catches_placeholder_loss(tmp_path: Path):
@@ -150,3 +159,62 @@ def test_pipe_chains_code_scaffold_into_pytest_fixer_end_to_end(tmp_path: Path):
     assert outcome.steps[1].plugin_name == "pytest-fixer" and outcome.steps[1].passed is True
     assert outcome.report.slim_total_tokens == 1200
     assert outcome.report.tokens_saved_pct > 95.0
+
+
+def test_new_5_plugin_verifiers_pass_and_fail(tmp_path: Path):
+    def _run_verify(plugin_name: str, work: Path) -> subprocess.CompletedProcess[str]:
+        p = get_plugin(plugin_name)
+        return subprocess.run(
+            [sys.executable, str(Path(p.plugin_dir) / p.verify_script)],
+            cwd=work,
+            capture_output=True,
+            text=True,
+        )
+
+    # 1. sql-migrator
+    d1 = tmp_path / "sql"
+    d1.mkdir()
+    (d1 / "migration.sql").write_text("CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, name TEXT NOT NULL);", encoding="utf-8")
+    assert _run_verify("sql-migrator", d1).returncode == 0
+    (d1 / "migration.sql").write_text("CREATE TABLE users (id INT);", encoding="utf-8")  # not idempotent on 2nd run
+    assert _run_verify("sql-migrator", d1).returncode != 0
+
+    # 2. dockerfile-gen
+    d2 = tmp_path / "docker"
+    d2.mkdir()
+    (d2 / "Dockerfile").write_text("FROM python:3.11-slim\nUSER appuser\nCMD [\"python\", \"app.py\"]\n", encoding="utf-8")
+    assert _run_verify("dockerfile-gen", d2).returncode == 0
+    (d2 / "Dockerfile").write_text("FROM python:latest\nCMD [\"python\"]\n", encoding="utf-8")
+    assert _run_verify("dockerfile-gen", d2).returncode != 0
+
+    # 3. openapi-spec
+    d3 = tmp_path / "openapi"
+    d3.mkdir()
+    (d3 / "openapi.yaml").write_text(
+        'openapi: "3.1.0"\ninfo:\n  title: Demo\n  version: "1.0.0"\npaths:\n  /health:\n    get:\n      responses:\n        "200":\n          description: ok\n',
+        encoding="utf-8",
+    )
+    assert _run_verify("openapi-spec", d3).returncode == 0
+
+    # 4. latex-table
+    d4 = tmp_path / "latex"
+    d4.mkdir()
+    (d4 / "table.tex").write_text(
+        "\\begin{table}[t]\n\\begin{tabular}{lc}\n\\toprule\nModel & Acc \\\\\n\\midrule\nOurs & \\textbf{91.7} \\\\\n\\bottomrule\n\\end{tabular}\n\\end{table}\n",
+        encoding="utf-8",
+    )
+    assert _run_verify("latex-table", d4).returncode == 0
+
+    # 5. changelog-gen
+    d5 = tmp_path / "changelog"
+    d5.mkdir()
+    (d5 / "RELEASE_NOTES.md").write_text("## [v0.3.0]\n\n### Added\n- 5 new built-in plugins\n", encoding="utf-8")
+    assert _run_verify("changelog-gen", d5).returncode == 0
+
+
+def test_plugins_new_scaffolds_discoverable_plugin(tmp_path: Path):
+    res = runner.invoke(app, ["plugins", "new", "my-custom-check", "--category", "security", "--out-dir", str(tmp_path)])
+    assert res.exit_code == 0
+    found = discover_plugins(tmp_path)
+    assert [p.name for p in found] == ["my-custom-check"]
+    assert found[0].category == "security"

@@ -72,8 +72,11 @@ slimharness run ./my-scaffold/pipeline.yaml --report-out savings.md
 像 Unix 管道一样按需拼装无状态 AI 积木 —— 每个插件自带 `plugin.yaml` + `prompt.md` + 确定性本地校验脚本 `verify.py`，上一步校验通过的产物自动喂给下一步，**全程 0 历史对话膨胀**：
 
 ```bash
-# 查看内置插件库及预估单次 Token 消耗
+# 查看全部 10 个内置插件（支持 --category 按分类筛选）
 slimharness plugins list
+
+# 1 秒创建自定义 3 文件插件脚手架
+slimharness plugins new my-custom-plugin --category coding
 
 # 按需串接多个插件：先按 SPEC 生成代码与单测，再自动跑 pytest 切片修复
 slimharness pipe code-scaffold pytest-fixer --input SPEC.md --workdir ./out
@@ -81,11 +84,16 @@ slimharness pipe code-scaffold pytest-fixer --input SPEC.md --workdir ./out
 
 | 插件名 | 分类 | 预估单次 Token | 本地确定性校验（`verify.py`） |
 | :--- | :--- | :---: | :--- |
-| [`code-scaffold`](plugins/code-scaffold) | `coding` | ~2,500 | 编译校验生成的 `.py` 模块与 `test_*.py` |
+| [`code-scaffold`](plugins/code-scaffold) | `coding` | ~2,500 | AST 语法校验生成的 `.py` 模块与 `test_*.py` |
 | [`pytest-fixer`](plugins/pytest-fixer) | `testing` | ~1,200 | 运行 `pytest -q` 并对失败文件最小切片修复 |
 | [`doc-to-json`](plugins/doc-to-json) | `data` | ~700 | 严格校验 JSON 与 `schema.json` |
 | [`i18n-translator`](plugins/i18n-translator) | `localization` | ~900 | 强制校验 100% Key 一致与 `{placeholder}` 占位符完整 |
 | [`pr-diff-review`](plugins/pr-diff-review) | `review` | ~1,100 | 校验结构化 `review.json`（严重级/文件/问题/修复建议） |
+| [`sql-migrator`](plugins/sql-migrator) | `database` | ~900 | 在内存 SQLite 连跑两次验证 SQL 语法与幂等性 |
+| [`dockerfile-gen`](plugins/dockerfile-gen) | `devops` | ~800 | 静态检查固定镜像版本、非 root `USER`、无明文密钥 |
+| [`openapi-spec`](plugins/openapi-spec) | `api` | ~1,400 | 校验 OpenAPI 3.x YAML 规范与接口路径结构 |
+| [`latex-table`](plugins/latex-table) | `research` | ~700 | 校验 LaTeX `booktabs` 表格环境与花括号平衡 |
+| [`changelog-gen`](plugins/changelog-gen) | `release` | ~650 | 校验 Keep-a-Changelog 标准标题与条目格式 |
 
 > 欢迎社区提交新插件 PR（只需 `plugin.yaml` + `prompt.md` + `verify.py` 3 个文件），同时也承接**企业内部专属无状态插件库定制开发**！
 

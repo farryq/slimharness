@@ -1,0 +1,12 @@
+name: openapi-spec
+version: "0.1.0"
+category: api
+description: Generate a structured OpenAPI 3.1 YAML specification from plain-text API requirements.
+estimated_tokens: 1400
+inputs:
+  - "api_brief.md"
+outputs:
+  - "openapi.yaml"
+default_output_file: openapi.yaml
+verify_script: verify.py
+max_repairs: 2

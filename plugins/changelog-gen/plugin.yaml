@@ -1,0 +1,12 @@
+name: changelog-gen
+version: "0.1.0"
+category: release
+description: Transform raw git commits into structured Keep-a-Changelog release notes with Markdown verification.
+estimated_tokens: 650
+inputs:
+  - "commits.txt"
+outputs:
+  - "RELEASE_NOTES.md"
+default_output_file: RELEASE_NOTES.md
+verify_script: verify.py
+max_repairs: 2

@@ -120,15 +120,19 @@ def benchmark() -> None:
 
 @plugins_app.command("list")
 def plugins_list(
+    category: str | None = typer.Option(None, "--category", "-c", help="Filter plugins by category"),
     plugins_dir: Path | None = typer.Option(None, "--plugins-dir", help="Optional custom plugins directory"),
 ) -> None:
     """List available composable plugins and their estimated per-run token cost."""
     items = discover_plugins(plugins_dir)
+    if category:
+        cat_low = category.strip().lower()
+        items = [p for p in items if p.category.lower() == cat_low]
     if not items:
         console.print("[yellow]No plugins found.[/yellow]")
         return
 
-    table = Table(title="slimharness Built-in Plugin Registry")
+    table = Table(title=f"slimharness Built-in Plugin Registry ({len(items)} plugins)")
     table.add_column("Plugin", style="bold cyan")
     table.add_column("Category")
     table.add_column("Est. Tokens", justify="right", style="green")
@@ -143,6 +147,55 @@ def plugins_list(
             p.description,
         )
     console.print(table)
+
+
+@plugins_app.command("new")
+def plugins_new(
+    name: str = typer.Argument(..., help="New plugin slug (e.g. ts-type-fixer)"),
+    category: str = typer.Option("general", "--category", "-c", help="Plugin category"),
+    out_dir: Path = typer.Option(Path("plugins"), "--out-dir", "-o", help="Parent plugins directory"),
+) -> None:
+    """Scaffold a new 3-file slimharness plugin (plugin.yaml + prompt.md + verify.py)."""
+    slug = name.strip().lower().replace("_", "-")
+    dest = (out_dir / slug).resolve()
+    if dest.exists():
+        console.print(f"[red]Plugin directory already exists:[/red] {dest}")
+        raise typer.Exit(code=1)
+
+    dest.mkdir(parents=True, exist_ok=True)
+    (dest / "plugin.yaml").write_text(
+        f'name: {slug}\n'
+        f'version: "0.1.0"\n'
+        f'category: {category}\n'
+        f'description: Describe what {slug} generates and verifies deterministically.\n'
+        f'estimated_tokens: 1000\n'
+        f'inputs:\n'
+        f'  - "input.txt"\n'
+        f'outputs:\n'
+        f'  - "output.txt"\n'
+        f'default_output_file: output.txt\n'
+        f'verify_script: verify.py\n'
+        f'max_repairs: 2\n',
+        encoding="utf-8",
+    )
+    (dest / "prompt.md").write_text(
+        f'Generate `output.txt` from the provided input artifact for `{slug}`.\n\n'
+        f'Output ONLY `<file path="output.txt">...</file>`.\n',
+        encoding="utf-8",
+    )
+    (dest / "verify.py").write_text(
+        '"""Deterministic verifier for this plugin."""\n\n'
+        'from pathlib import Path\n'
+        'import sys\n\n'
+        'out = Path("output.txt")\n'
+        'if not out.exists() or not out.read_text(encoding="utf-8").strip():\n'
+        '    print("ERROR: output.txt is missing or empty.", file=sys.stderr)\n'
+        '    sys.exit(1)\n'
+        'print("Verified output.txt successfully.")\n',
+        encoding="utf-8",
+    )
+    console.print(f"[green]✓[/green] Created plugin scaffold [bold]{slug}[/bold] at {dest}")
+    console.print("  Files: plugin.yaml, prompt.md, verify.py")
 
 
 @plugins_app.command("info")
