@@ -1,12 +1,19 @@
 name: pr-diff-review
-version: "0.1.0"
+version: "0.2.0"
 category: review
-description: Audit a git diff/patch into structured JSON findings (severity, file, issue, fix) with schema validation.
+description: Audit a git diff/patch or generated code into structured JSON findings (severity, file, issue, fix).
 estimated_tokens: 1100
 inputs:
   - "diff.patch"
+  - "*.py"
 outputs:
   - "review.json"
+requires_tags: []
+produces_tags:
+  - review-json
+compatible_next:
+  - changelog-gen
+conflicts_with: []
 default_output_file: review.json
 verify_script: verify.py
 max_repairs: 2

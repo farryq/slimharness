@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "slimharness"
-version = "0.3.0"
+version = "0.4.0"
 description = "Anti-context-snowball lightweight AI harness: turn repetitive multi-turn agent workflows into stateless one-shot + local verify + minimal-slice repair, cutting 90-95% of your token bill."
 readme = "README.md"
 license = { text = "MIT" }

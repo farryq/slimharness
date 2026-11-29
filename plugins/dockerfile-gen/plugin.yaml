@@ -1,13 +1,20 @@
 name: dockerfile-gen
-version: "0.1.0"
+version: "0.2.0"
 category: devops
 description: Generate a production multi-stage Dockerfile with non-root user and deterministic security linting.
 estimated_tokens: 800
 inputs:
   - "pyproject.toml"
   - "package.json"
+  - "*.py"
 outputs:
   - "Dockerfile"
+requires_tags: []
+produces_tags:
+  - docker-image
+compatible_next:
+  - changelog-gen
+conflicts_with: []
 default_output_file: Dockerfile
 verify_script: verify.py
 max_repairs: 2

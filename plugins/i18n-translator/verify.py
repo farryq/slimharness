@@ -8,6 +8,8 @@ from pathlib import Path
 PLACEHOLDER_RE = re.compile(r"\{[A-Za-z0-9_.-]+\}")
 
 src_path = Path("source.json")
+if not src_path.exists() and Path("extracted.json").exists():
+    src_path = Path("extracted.json")
 dst_path = Path("translated.json")
 
 if not dst_path.exists():

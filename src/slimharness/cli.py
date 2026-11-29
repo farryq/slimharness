@@ -15,7 +15,15 @@ from .ledger import (
     render_savings_markdown,
     simulate_snowball_baseline,
 )
-from .plugins import discover_plugins, get_plugin, run_plugin_pipe
+from .plugins import (
+    build_catalog,
+    discover_plugins,
+    doctor_registry,
+    get_plugin,
+    plan_pipeline,
+    run_plugin_pipe,
+    validate_pipe_compatibility,
+)
 from .runner import run_pipeline
 
 app = typer.Typer(
@@ -196,6 +204,82 @@ def plugins_new(
     )
     console.print(f"[green]✓[/green] Created plugin scaffold [bold]{slug}[/bold] at {dest}")
     console.print("  Files: plugin.yaml, prompt.md, verify.py")
+
+
+@plugins_app.command("doctor")
+def plugins_doctor(
+    plugins_dir: Path | None = typer.Option(None, "--plugins-dir", help="Optional custom plugins directory"),
+) -> None:
+    """Audit the entire plugin registry for self-consistency, zero conflicts, and valid verifiers."""
+    rep = doctor_registry(plugins_dir)
+    if rep.healthy:
+        console.print(
+            f"[green]✓[/green] Registry healthy: [bold]{rep.plugins_checked}[/bold] plugin(s) verified with 0 conflicts."
+        )
+        return
+    console.print(f"[red]✗ Registry issues found ({len(rep.issues)}):[/red]")
+    for issue in rep.issues:
+        console.print(f"  - [{issue.severity.upper()}] ({issue.step}) {issue.code}: {issue.message}")
+    raise typer.Exit(code=1)
+
+
+@plugins_app.command("check")
+def plugins_check(
+    plugin_names: list[str] = typer.Argument(..., help="Ordered plugin names to validate for compatibility"),
+    input_file: list[Path] = typer.Option([], "--input", "-i", help="Seed input file(s) for step 1"),
+    plugins_dir: Path | None = typer.Option(None, "--plugins-dir", help="Optional custom plugins directory"),
+) -> None:
+    """Verify that a sequence of plugins is conflict-free and artifact-compatible before running."""
+    rep = validate_pipe_compatibility(
+        plugin_names,
+        seed_files=[str(p) for p in input_file],
+        plugins_dir=plugins_dir,
+    )
+    if rep.compatible:
+        console.print(
+            f"[green]✓[/green] Compatible pipe: [bold]{' → '.join(rep.plugins)}[/bold] "
+            f"(est. ~{rep.estimated_total_tokens:,} tokens)"
+        )
+        return
+    console.print(f"[red]✗ Incompatible pipe ({len(rep.issues)} issue(s)):[/red]")
+    for issue in rep.issues:
+        console.print(f"  - [{issue.severity.upper()}] ({issue.step}) {issue.code}: {issue.message}")
+    raise typer.Exit(code=1)
+
+
+@app.command()
+def catalog(
+    as_json: bool = typer.Option(True, "--json/--summary", help="Output machine-readable JSON catalog for AI agents"),
+    plugins_dir: Path | None = typer.Option(None, "--plugins-dir", help="Optional custom plugins directory"),
+) -> None:
+    """Export the machine-readable Plugin Kingdom manifest so any AI agent can auto-assemble pipelines."""
+    data = build_catalog(plugins_dir)
+    if as_json:
+        typer.echo(json.dumps(data, indent=2, ensure_ascii=False))
+    else:
+        console.print(
+            f"[bold]slimharness catalog[/bold]: {data['plugin_count']} plugins, "
+            f"{len(data['verified_recipes'])} verified recipes"
+        )
+        for r in data["verified_recipes"]:
+            console.print(f"  • [cyan]{r['id']}[/cyan]: {r['command']}")
+
+
+@app.command()
+def plan(
+    goal: str = typer.Argument(..., help="Natural-language goal (English or Chinese) to auto-assemble a plugin pipe"),
+    as_json: bool = typer.Option(False, "--json", help="Output plan as JSON"),
+    plugins_dir: Path | None = typer.Option(None, "--plugins-dir", help="Optional custom plugins directory"),
+) -> None:
+    """Auto-assemble a conflict-free, compatibility-verified `slimharness pipe` command for your goal."""
+    res = plan_pipeline(goal, plugins_dir=plugins_dir)
+    if as_json:
+        typer.echo(json.dumps(res.model_dump(), indent=2, ensure_ascii=False))
+        return
+    status = "[green]COMPATIBLE[/green]" if res.compatibility.compatible else "[red]NEEDS INPUT[/red]"
+    console.print(f"[bold]Goal:[/bold] {res.goal}")
+    console.print(f"[bold]Chain:[/bold] {' → '.join(res.plugins)}  ({status}, ~{res.estimated_tokens:,} tokens)")
+    console.print(f"[bold cyan]Command:[/bold cyan] {res.command}")
 
 
 @plugins_app.command("info")

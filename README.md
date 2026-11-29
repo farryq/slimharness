@@ -141,6 +141,15 @@ slimharness pipe code-scaffold pytest-fixer --input SPEC.md --workdir ./out
 | [`latex-table`](plugins/latex-table) | `research` | ~700 | Verifies balanced `table`/`tabular` environments & `booktabs` rules |
 | [`changelog-gen`](plugins/changelog-gen) | `release` | ~650 | Validates Keep-a-Changelog Markdown headings & bullet items |
 
+> **AI Auto-Assembly (`llms.txt` + `catalog --json` + `plugins doctor`)**: Every plugin declares typed `inputs`, `outputs`, `requires_tags`, `produces_tags`, and `compatible_next` contracts. Let **your own AI** (Claude Code / Cursor / Codex / ChatGPT) auto-assemble a verified, conflict-free pipeline in one click:
+> ```bash
+> # Point your AI to llms.txt or run:
+> slimharness catalog --json
+> slimharness plan "generate python module, fix pytest, and build a Dockerfile"
+> slimharness plugins check code-scaffold pytest-fixer dockerfile-gen
+> slimharness plugins doctor
+> ```
+>
 > **Community Plugins & Enterprise Custom Plugins**: Adding a new plugin takes 3 tiny files (`plugin.yaml`, `prompt.md`, `verify.py`). PRs for TypeScript, Go, Rust, SQL, and CI plugins are welcome — and we also build **custom internal plugin suites for enterprise teams**!
 
 ---

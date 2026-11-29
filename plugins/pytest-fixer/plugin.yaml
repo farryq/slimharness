@@ -1,5 +1,5 @@
 name: pytest-fixer
-version: "0.1.0"
+version: "0.2.0"
 category: testing
 description: Run pytest locally and apply minimal-slice fixes to make all workspace tests pass.
 estimated_tokens: 1200
@@ -8,5 +8,16 @@ inputs:
   - "test_*.py"
 outputs:
   - "*.py"
+requires_tags:
+  - python-code
+  - python-tests
+produces_tags:
+  - python-code
+  - verified-tests
+compatible_next:
+  - dockerfile-gen
+  - changelog-gen
+  - pr-diff-review
+conflicts_with: []
 verify_script: verify.py
 max_repairs: 2

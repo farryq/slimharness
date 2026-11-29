@@ -1,12 +1,18 @@
 name: latex-table
-version: "0.1.0"
+version: "0.2.0"
 category: research
-description: Convert experiment CSV results into a publication-ready LaTeX booktabs table with syntax verification.
+description: Convert experiment CSV or JSON results into a publication-ready LaTeX booktabs table.
 estimated_tokens: 700
 inputs:
   - "results.csv"
+  - "extracted.json"
 outputs:
   - "table.tex"
+requires_tags: []
+produces_tags:
+  - latex-table
+compatible_next: []
+conflicts_with: []
 default_output_file: table.tex
 verify_script: verify.py
 max_repairs: 2

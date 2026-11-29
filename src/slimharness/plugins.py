@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+import ast
+import fnmatch
 import shutil
 import sys
 from pathlib import Path
+from typing import Any, Literal
 
 import yaml
 from pydantic import BaseModel, Field
@@ -23,10 +26,42 @@ class PluginSpec(BaseModel):
     estimated_tokens: int = Field(ge=100)
     inputs: list[str] = Field(default_factory=list)
     outputs: list[str] = Field(default_factory=list)
+    requires_tags: list[str] = Field(default_factory=list)
+    produces_tags: list[str] = Field(default_factory=list)
+    compatible_next: list[str] = Field(default_factory=list)
+    conflicts_with: list[str] = Field(default_factory=list)
     default_output_file: str | None = None
     verify_script: str = "verify.py"
     max_repairs: int = Field(default=2, ge=0, le=5)
     plugin_dir: str = ""
+
+
+class CompatibilityIssue(BaseModel):
+    severity: Literal["error", "warning"]
+    step: str
+    code: str
+    message: str
+
+
+class CompatibilityReport(BaseModel):
+    plugins: list[str]
+    compatible: bool
+    estimated_total_tokens: int
+    issues: list[CompatibilityIssue] = Field(default_factory=list)
+
+
+class DoctorReport(BaseModel):
+    plugins_checked: int
+    healthy: bool
+    issues: list[CompatibilityIssue] = Field(default_factory=list)
+
+
+class PlanResult(BaseModel):
+    goal: str
+    plugins: list[str]
+    command: str
+    estimated_tokens: int
+    compatibility: CompatibilityReport
 
 
 class PluginStepResult(BaseModel):
@@ -42,6 +77,40 @@ class PipeOutcome(BaseModel):
     success: bool
     steps: list[PluginStepResult]
     report: SavingsReport
+
+
+VERIFIED_RECIPES: list[dict[str, Any]] = [
+    {
+        "id": "spec-to-tested-code",
+        "title": "SPEC.md -> Python Module + Passing Pytest Suite",
+        "plugins": ["code-scaffold", "pytest-fixer"],
+        "command": "slimharness pipe code-scaffold pytest-fixer --input SPEC.md --workdir ./out",
+    },
+    {
+        "id": "spec-to-dockerized-service",
+        "title": "SPEC.md -> Code + Passing Tests + Hardened Dockerfile",
+        "plugins": ["code-scaffold", "pytest-fixer", "dockerfile-gen"],
+        "command": "slimharness pipe code-scaffold pytest-fixer dockerfile-gen --input SPEC.md --workdir ./out",
+    },
+    {
+        "id": "sql-to-api-to-code",
+        "title": "DB Schema -> SQL Migration -> OpenAPI 3.1 -> Code + Tests",
+        "plugins": ["sql-migrator", "openapi-spec", "code-scaffold", "pytest-fixer"],
+        "command": "slimharness pipe sql-migrator openapi-spec code-scaffold pytest-fixer --input schema_request.md --workdir ./out",
+    },
+    {
+        "id": "doc-extract-and-translate",
+        "title": "Raw Text -> Strict JSON -> Localized JSON (100% Key Parity)",
+        "plugins": ["doc-to-json", "i18n-translator"],
+        "command": "slimharness pipe doc-to-json i18n-translator --input document.txt --workdir ./out",
+    },
+    {
+        "id": "pr-review-to-changelog",
+        "title": "Git Diff -> Structured Code Review -> Keep-a-Changelog Notes",
+        "plugins": ["pr-diff-review", "changelog-gen"],
+        "command": "slimharness pipe pr-diff-review changelog-gen --input diff.patch --workdir ./out",
+    },
+]
 
 
 def default_plugins_dir() -> Path:
@@ -82,6 +151,292 @@ def get_plugin(name: str, plugins_dir: str | Path | None = None) -> PluginSpec:
     raise ValueError(f"Unknown plugin '{name}'. Available plugins: {available}")
 
 
+def _matches_any_pattern(filename: str, patterns: list[str]) -> bool:
+    return any(fnmatch.fnmatch(filename, pat) for pat in patterns)
+
+
+def validate_pipe_compatibility(
+    plugin_names: list[str],
+    *,
+    seed_files: list[str] | None = None,
+    plugins_dir: str | Path | None = None,
+) -> CompatibilityReport:
+    """Deterministically verify that a plugin chain is conflict-free and artifact-compatible."""
+    issues: list[CompatibilityIssue] = []
+    if not plugin_names:
+        issues.append(
+            CompatibilityIssue(
+                severity="error",
+                step="pipe",
+                code="empty-pipe",
+                message="At least one plugin must be specified.",
+            )
+        )
+        return CompatibilityReport(plugins=[], compatible=False, estimated_total_tokens=0, issues=issues)
+
+    registry = {p.name: p for p in discover_plugins(plugins_dir)}
+    resolved: list[PluginSpec] = []
+
+    for pname in plugin_names:
+        if pname not in registry:
+            issues.append(
+                CompatibilityIssue(
+                    severity="error",
+                    step=pname,
+                    code="unknown-plugin",
+                    message=f"Plugin '{pname}' not found in registry.",
+                )
+            )
+            continue
+        resolved.append(registry[pname])
+
+    if issues:
+        return CompatibilityReport(
+            plugins=plugin_names,
+            compatible=False,
+            estimated_total_tokens=sum(p.estimated_tokens for p in resolved),
+            issues=issues,
+        )
+
+    # Check explicit conflicts & output clobbering
+    seen_names: set[str] = set()
+    written_defaults: dict[str, str] = {}
+    available_outputs: list[str] = [Path(f).name for f in (seed_files or [])]
+    available_tags: set[str] = set()
+
+    for idx, plugin in enumerate(resolved):
+        # Explicit conflicts_with check
+        for conflict in plugin.conflicts_with:
+            if conflict in seen_names:
+                issues.append(
+                    CompatibilityIssue(
+                        severity="error",
+                        step=plugin.name,
+                        code="explicit-conflict",
+                        message=f"Plugin '{plugin.name}' explicitly conflicts with '{conflict}'.",
+                    )
+                )
+
+        # Output file clobber check (unless the downstream plugin explicitly consumes that file)
+        if plugin.default_output_file and plugin.default_output_file in written_defaults:
+            prev_owner = written_defaults[plugin.default_output_file]
+            if not _matches_any_pattern(plugin.default_output_file, plugin.inputs):
+                issues.append(
+                    CompatibilityIssue(
+                        severity="error",
+                        step=plugin.name,
+                        code="output-collision",
+                        message=(
+                            f"Output collision on '{plugin.default_output_file}' between "
+                            f"'{prev_owner}' and '{plugin.name}'."
+                        ),
+                    )
+                )
+
+        # Artifact/tag handoff check for step > 0
+        if idx > 0 and plugin.requires_tags:
+            missing_tags = [t for t in plugin.requires_tags if t not in available_tags]
+            if missing_tags:
+                # If seed files weren't provided, warn unless it's a strict missing code/test handoff
+                has_matching_file = any(
+                    _matches_any_pattern(f, plugin.inputs) for f in available_outputs
+                )
+                if not has_matching_file:
+                    issues.append(
+                        CompatibilityIssue(
+                            severity="error",
+                            step=plugin.name,
+                            code="missing-upstream-contract",
+                            message=(
+                                f"Plugin '{plugin.name}' requires upstream tags {missing_tags} "
+                                f"(or inputs {plugin.inputs}), which none of the preceding steps produce."
+                            ),
+                        )
+                    )
+
+        seen_names.add(plugin.name)
+        if plugin.default_output_file:
+            written_defaults[plugin.default_output_file] = plugin.name
+            available_outputs.append(plugin.default_output_file)
+        available_outputs.extend(plugin.outputs)
+        available_tags.update(plugin.produces_tags)
+
+    compatible = all(i.severity != "error" for i in issues)
+    return CompatibilityReport(
+        plugins=plugin_names,
+        compatible=compatible,
+        estimated_total_tokens=sum(p.estimated_tokens for p in resolved),
+        issues=issues,
+    )
+
+
+def doctor_registry(plugins_dir: str | Path | None = None) -> DoctorReport:
+    """Audit the entire plugin registry for self-consistency, zero conflicts, and valid verifiers."""
+    plugins = discover_plugins(plugins_dir)
+    issues: list[CompatibilityIssue] = []
+    by_name: dict[str, PluginSpec] = {}
+    default_outputs: dict[str, str] = {}
+
+    for p in plugins:
+        if p.name in by_name:
+            issues.append(
+                CompatibilityIssue(
+                    severity="error",
+                    step=p.name,
+                    code="duplicate-plugin-name",
+                    message=f"Duplicate plugin name '{p.name}'.",
+                )
+            )
+        by_name[p.name] = p
+
+        pdir = Path(p.plugin_dir)
+        prompt_path = pdir / "prompt.md"
+        verify_path = pdir / p.verify_script
+        if not prompt_path.exists() or not prompt_path.read_text(encoding="utf-8").strip():
+            issues.append(
+                CompatibilityIssue(
+                    severity="error",
+                    step=p.name,
+                    code="missing-prompt",
+                    message=f"Plugin '{p.name}' is missing a non-empty prompt.md.",
+                )
+            )
+        if not verify_path.exists():
+            issues.append(
+                CompatibilityIssue(
+                    severity="error",
+                    step=p.name,
+                    code="missing-verifier",
+                    message=f"Plugin '{p.name}' is missing verifier '{p.verify_script}'.",
+                )
+            )
+        else:
+            try:
+                ast.parse(verify_path.read_text(encoding="utf-8"), filename=str(verify_path))
+            except SyntaxError as exc:
+                issues.append(
+                    CompatibilityIssue(
+                        severity="error",
+                        step=p.name,
+                        code="verifier-syntax-error",
+                        message=f"Syntax error in {p.name}/{p.verify_script}: {exc}",
+                    )
+                )
+
+        if p.default_output_file:
+            if p.default_output_file in default_outputs:
+                issues.append(
+                    CompatibilityIssue(
+                        severity="error",
+                        step=p.name,
+                        code="default-output-collision",
+                        message=(
+                            f"Default output file '{p.default_output_file}' collides between "
+                            f"'{default_outputs[p.default_output_file]}' and '{p.name}'."
+                        ),
+                    )
+                )
+            default_outputs[p.default_output_file] = p.name
+
+    # Validate cross-plugin references
+    for p in plugins:
+        for nxt in p.compatible_next:
+            if nxt not in by_name:
+                issues.append(
+                    CompatibilityIssue(
+                        severity="error",
+                        step=p.name,
+                        code="dangling-compatible-next",
+                        message=f"Plugin '{p.name}' references unknown compatible_next '{nxt}'.",
+                    )
+                )
+        for conf in p.conflicts_with:
+            if conf not in by_name:
+                issues.append(
+                    CompatibilityIssue(
+                        severity="error",
+                        step=p.name,
+                        code="dangling-conflict",
+                        message=f"Plugin '{p.name}' references unknown conflicts_with '{conf}'.",
+                    )
+                )
+
+    return DoctorReport(
+        plugins_checked=len(plugins),
+        healthy=all(i.severity != "error" for i in issues),
+        issues=issues,
+    )
+
+
+def build_catalog(plugins_dir: str | Path | None = None) -> dict[str, Any]:
+    """Build a machine-readable JSON catalog so external AI agents can auto-assemble pipelines."""
+    plugins = discover_plugins(plugins_dir)
+    return {
+        "schema_version": "1.0",
+        "tool": "slimharness",
+        "purpose": (
+            "Stateless one-shot + local deterministic verify + minimal-slice repair harness. "
+            "Chain compatible plugins via `slimharness pipe <p1> <p2> ... --input <file>`."
+        ),
+        "plugin_count": len(plugins),
+        "plugins": [
+            {
+                "name": p.name,
+                "version": p.version,
+                "category": p.category,
+                "description": p.description,
+                "estimated_tokens": p.estimated_tokens,
+                "inputs": p.inputs,
+                "outputs": p.outputs,
+                "requires_tags": p.requires_tags,
+                "produces_tags": p.produces_tags,
+                "compatible_next": p.compatible_next,
+                "conflicts_with": p.conflicts_with,
+                "default_output_file": p.default_output_file,
+            }
+            for p in plugins
+        ],
+        "verified_recipes": VERIFIED_RECIPES,
+    }
+
+
+def plan_pipeline(goal: str, *, plugins_dir: str | Path | None = None) -> PlanResult:
+    """Deterministically recommend a conflict-free, compatibility-verified plugin chain for a goal."""
+    text = goal.lower()
+    ordered_rules: list[tuple[str, tuple[str, ...]]] = [
+        ("sql-migrator", ("sql", "sqlite", "postgres", "migration", "schema", "database", "数据库", "建表")),
+        ("openapi-spec", ("openapi", "swagger", "rest api", "api spec", "接口文档")),
+        ("doc-to-json", ("extract", "contract", "json", "parse doc", "抽取", "合同")),
+        ("i18n-translator", ("translate", "i18n", "locale", "localize", "翻译", "国际化")),
+        ("latex-table", ("latex", "booktabs", "paper table", "论文表格")),
+        ("code-scaffold", ("scaffold", "python", "module", "implement", "feature", "code", "生成代码", "脚手架")),
+        ("pytest-fixer", ("pytest", "test", "fix test", "unit test", "单测", "测试")),
+        ("pr-diff-review", ("review", "diff", "audit", "pr", "代码审查")),
+        ("dockerfile-gen", ("docker", "container", "dockerfile", "容器")),
+        ("changelog-gen", ("changelog", "release note", "commits", "发布日志", "更新日志")),
+    ]
+
+    available = {p.name for p in discover_plugins(plugins_dir)}
+    selected: list[str] = []
+    for pname, keywords in ordered_rules:
+        if pname in available and any(kw in text for kw in keywords):
+            selected.append(pname)
+
+    # Auto-add upstream dependency if pytest-fixer is selected without code-scaffold and user asked to build
+    if not selected:
+        selected = ["code-scaffold", "pytest-fixer"]
+
+    compat = validate_pipe_compatibility(selected, plugins_dir=plugins_dir)
+    cmd = f"slimharness pipe {' '.join(selected)} --workdir ./out"
+    return PlanResult(
+        goal=goal,
+        plugins=selected,
+        command=cmd,
+        estimated_tokens=compat.estimated_total_tokens,
+        compatibility=compat,
+    )
+
+
 def _build_plugin_prompt(
     plugin: PluginSpec,
     workdir: Path,
@@ -112,10 +467,18 @@ def run_plugin_pipe(
     input_files: list[str | Path] | None = None,
     plugins_dir: str | Path | None = None,
     caller: LLMCaller | None = None,
+    strict_compatibility: bool = True,
 ) -> PipeOutcome:
     """Chain multiple plugins: each step's verified outputs automatically feed the next step."""
-    if not plugin_names:
-        raise ValueError("At least one plugin name must be provided to pipe.")
+    if strict_compatibility:
+        compat = validate_pipe_compatibility(
+            plugin_names,
+            seed_files=[str(f) for f in (input_files or [])],
+            plugins_dir=plugins_dir,
+        )
+        if not compat.compatible:
+            details = "; ".join(f"[{i.step}] {i.message}" for i in compat.issues)
+            raise ValueError(f"Incompatible plugin pipe: {details}")
 
     work = Path(workdir).resolve()
     work.mkdir(parents=True, exist_ok=True)

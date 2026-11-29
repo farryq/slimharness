@@ -95,6 +95,15 @@ slimharness pipe code-scaffold pytest-fixer --input SPEC.md --workdir ./out
 | [`latex-table`](plugins/latex-table) | `research` | ~700 | 校验 LaTeX `booktabs` 表格环境与花括号平衡 |
 | [`changelog-gen`](plugins/changelog-gen) | `release` | ~650 | 校验 Keep-a-Changelog 标准标题与条目格式 |
 
+> **让你自己的 AI 一键自动拼装（`llms.txt` + `catalog --json` + 兼容性自检）**：所有插件均声明强类型输入/输出契约与下游兼容关系，运行前自动拦截冲突与断链：
+> ```bash
+> slimharness plugins doctor                  # 全局体检：确认插件王国 0 冲突、全自洽
+> slimharness catalog --json                  # 导出机器可读插件清单，直接喂给 Claude / Cursor / Codex
+> slimharness plan "抽取合同为JSON并翻译成中文"  # 自动规划零冲突拼装命令
+> slimharness plugins check doc-to-json i18n-translator
+> ```
+> 把仓库根目录的 [`llms.txt`](llms.txt) 扔给你的 AI，它就能直接按需为你一键拼出省 95%+ Token 的流水线！
+>
 > 欢迎社区提交新插件 PR（只需 `plugin.yaml` + `prompt.md` + `verify.py` 3 个文件），同时也承接**企业内部专属无状态插件库定制开发**！
 
 ---
