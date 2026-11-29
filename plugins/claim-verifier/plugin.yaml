@@ -1,0 +1,26 @@
+name: claim-verifier
+version: "0.1.0"
+category: research
+description: Extract and audit research claims into claims.jsonl with V0-V3 evidence tiers and verbatim workspace evidence grounding (no self-certification).
+estimated_tokens: 950
+inputs:
+  - "*.md"
+  - "*.txt"
+  - "*.csv"
+  - "*.json"
+  - "*.py"
+outputs:
+  - "claims.jsonl"
+requires_tags: []
+produces_tags:
+  - verified-claims
+compatible_next:
+  - blind-adjudicator
+  - method-card-distiller
+  - latex-table
+  - readme-doc-gen
+  - changelog-gen
+conflicts_with: []
+default_output_file: claims.jsonl
+verify_script: verify.py
+max_repairs: 2

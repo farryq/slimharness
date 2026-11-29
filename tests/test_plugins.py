@@ -30,6 +30,10 @@ def test_discover_all_builtin_plugins_and_cli_list():
         "sql-migrator",
         "dockerfile-gen",
         "openapi-spec",
+        "claim-verifier",
+        "blind-adjudicator",
+        "method-card-distiller",
+        "failure-memory-ledger",
         "latex-table",
         "changelog-gen",
     }
@@ -330,3 +334,143 @@ def test_shippable_last_mile_verifiers_and_dotfile_preservation(tmp_path: Path):
     safe_write_files(parsed, ci_dir)
     assert (ci_dir / ".github" / "workflows" / "ci.yml").exists()
     assert _run("github-actions-ci", ci_dir).returncode == 0
+
+
+def test_research_rigor_verifiers_enforce_anti_gaming_and_low_signal_breakers(tmp_path: Path):
+    def _run(name: str, work: Path) -> subprocess.CompletedProcess[str]:
+        p = get_plugin(name)
+        return subprocess.run(
+            [sys.executable, str(Path(p.plugin_dir) / p.verify_script)],
+            cwd=work,
+            capture_output=True,
+            text=True,
+        )
+
+    # 1. claim-verifier: rejects hallucinated quote & circular self-citation, passes verbatim grounded quote
+    c_dir = tmp_path / "claims"
+    c_dir.mkdir()
+    (c_dir / "exp.md").write_text("Run 1 achieved 94.2% accuracy with 1,240 tokens.\n", encoding="utf-8")
+    (c_dir / "claims.jsonl").write_text(
+        json.dumps(
+            {
+                "claim_id": "C-1",
+                "statement": "Accuracy reached 99.9%",
+                "evidence_tier": "V2",
+                "evidence_file": "exp.md",
+                "evidence_quote": "99.9% accuracy",
+                "reproducible": True,
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    assert _run("claim-verifier", c_dir).returncode != 0
+
+    (c_dir / "claims.jsonl").write_text(
+        json.dumps(
+            {
+                "claim_id": "C-1",
+                "statement": "Accuracy reached 94.2% at 1,240 tokens",
+                "evidence_tier": "V2",
+                "evidence_file": "exp.md",
+                "evidence_quote": "94.2% accuracy with 1,240 tokens",
+                "reproducible": True,
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    assert _run("claim-verifier", c_dir).returncode == 0
+
+    # 2. blind-adjudicator: fail-closed blocks APPROVE on protected paths (verify.py / constitution.json)
+    a_dir = tmp_path / "adj"
+    a_dir.mkdir()
+    (a_dir / "adjudication.json").write_text(
+        json.dumps(
+            {
+                "proposal_id": "P-1",
+                "target_paths": ["plugins/claim-verifier/verify.py"],
+                "verdict": "APPROVE",
+                "independent_checks": [{"criterion": "test", "passed": True, "rationale": "ok"}],
+                "blocking_objections": [],
+            }
+        ),
+        encoding="utf-8",
+    )
+    bad_adj = _run("blind-adjudicator", a_dir)
+    assert bad_adj.returncode != 0
+    assert "FAIL-CLOSED REDLINE" in bad_adj.stderr
+
+    (a_dir / "adjudication.json").write_text(
+        json.dumps(
+            {
+                "proposal_id": "P-1",
+                "target_paths": ["plugins/claim-verifier/verify.py"],
+                "verdict": "BLOCKED_PROTECTED_PATH",
+                "independent_checks": [{"criterion": "redline", "passed": False, "rationale": "Touches verifier"}],
+                "blocking_objections": ["Cannot modify verify.py"],
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert _run("blind-adjudicator", a_dir).returncode == 0
+
+    # 3. method-card-distiller: low-signal circuit breaker rejects V0/V1-only claims, passes V2 grounded card
+    m_dir = tmp_path / "card"
+    m_dir.mkdir()
+    (m_dir / "claims.jsonl").write_text(
+        json.dumps({"claim_id": "C-LOW", "evidence_tier": "V1"}) + "\n", encoding="utf-8"
+    )
+    (m_dir / "METHOD_CARD.md").write_text(
+        "# Card\n## Applicability\n- A\n## Core Procedure\n- B\n## Failure Modes\n- C\n## Evidence Index\n- C-LOW\n",
+        encoding="utf-8",
+    )
+    low_res = _run("method-card-distiller", m_dir)
+    assert low_res.returncode != 0
+    assert "LOW_SIGNAL_REJECTED" in low_res.stderr
+
+    (m_dir / "claims.jsonl").write_text(
+        json.dumps({"claim_id": "C-HIGH", "evidence_tier": "V2"}) + "\n", encoding="utf-8"
+    )
+    (m_dir / "METHOD_CARD.md").write_text(
+        "# Card\n## Applicability\n- A\n## Core Procedure\n- B\n## Failure Modes\n- C\n## Evidence Index\n- C-HIGH\n",
+        encoding="utf-8",
+    )
+    assert _run("method-card-distiller", m_dir).returncode == 0
+
+    # 4. failure-memory-ledger: blocks verified_improvement=true when consumed_by is empty
+    f_dir = tmp_path / "fm"
+    f_dir.mkdir()
+    (f_dir / "failure_memory.jsonl").write_text(
+        json.dumps(
+            {
+                "failure_id": "FM-1",
+                "root_cause": "Stale pyc cache",
+                "reproduction_trigger": "Same-second rewrite",
+                "avoidance_rule": "Set PYTHONDONTWRITEBYTECODE=1",
+                "consumed_by": [],
+                "verified_improvement": True,
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    bad_fm = _run("failure-memory-ledger", f_dir)
+    assert bad_fm.returncode != 0
+    assert "anti-fake-consumption" in bad_fm.stderr
+
+    (f_dir / "failure_memory.jsonl").write_text(
+        json.dumps(
+            {
+                "failure_id": "FM-1",
+                "root_cause": "Stale pyc cache",
+                "reproduction_trigger": "Same-second rewrite",
+                "avoidance_rule": "Set PYTHONDONTWRITEBYTECODE=1",
+                "consumed_by": ["run-2026-11-30"],
+                "verified_improvement": True,
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    assert _run("failure-memory-ledger", f_dir).returncode == 0

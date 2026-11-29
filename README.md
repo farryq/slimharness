@@ -113,7 +113,7 @@ slimharness run ./my-scaffold/pipeline.yaml --report-out savings.md
 Compose stateless AI building blocks like Unix pipes — every plugin ships its own `plugin.yaml` + `prompt.md` + deterministic `verify.py`. Verified artifacts from Step N automatically feed into Step N+1 with **zero chat-history bloat**:
 
 ```bash
-# List all 16 built-in plugins (or filter with --category)
+# List all 20 built-in plugins (or filter with --category)
 slimharness plugins list
 
 # Inspect any plugin's manifest, inputs, outputs & prompt
@@ -126,7 +126,7 @@ slimharness plugins new my-custom-plugin --category coding
 slimharness pipe code-scaffold pytest-fixer --input SPEC.md --workdir ./out
 ```
 
-### Built-in Plugins (16 Ready-to-Compose Blocks)
+### Built-in Plugins (20 Ready-to-Compose Blocks)
 
 Flagship 9-stage **Idea → Shippable Open-Source Repo** Lifecycle (`idea.txt` → `SPEC` → `Code` → `Pytest` → `Ruff Lint` → `Security Audit` → `pyproject.toml` → `GitHub Actions CI` → `README` → `Code Review`):
 
@@ -151,6 +151,10 @@ slimharness pipe spec-normalizer code-scaffold pytest-fixer lint-fixer security-
 | [`sql-migrator`](plugins/sql-migrator) | `database` | ~900 | Executes `migration.sql` twice in SQLite to prove validity & idempotency |
 | [`dockerfile-gen`](plugins/dockerfile-gen) | `devops` | ~800 | Lints pinned base tags, non-root `USER`, `CMD`, and zero secrets |
 | [`openapi-spec`](plugins/openapi-spec) | `api` | ~1,400 | Validates OpenAPI 3.x YAML structure (`info`, `paths`, operations) |
+| [`claim-verifier`](plugins/claim-verifier) | `research` | ~950 | Grounds `V0`–`V3` claims in verbatim workspace evidence (blocks self-certification) |
+| [`blind-adjudicator`](plugins/blind-adjudicator) | `research` | ~950 | Fail-closed protected-path redline guard + consensus consistency check |
+| [`method-card-distiller`](plugins/method-card-distiller) | `research` | ~850 | Low-signal circuit breaker (requires `V2`/`V3` claims) + failure-mode sections |
+| [`failure-memory-ledger`](plugins/failure-memory-ledger) | `research` | ~800 | Deduplicates failure postmortems & enforces anti-fake-consumption tracking |
 | [`latex-table`](plugins/latex-table) | `research` | ~700 | Verifies balanced `table`/`tabular` environments & `booktabs` rules |
 
 > **AI Auto-Assembly (`llms.txt` + `catalog --json` + `plugins doctor`)**: Every plugin declares typed `inputs`, `outputs`, `requires_tags`, `produces_tags`, and `compatible_next` contracts. Let **your own AI** (Claude Code / Cursor / Codex / ChatGPT) auto-assemble a verified, conflict-free pipeline in one click:

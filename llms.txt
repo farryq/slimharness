@@ -12,7 +12,7 @@ slimharness plugins doctor        # Verify all plugins are self-consistent & con
 slimharness plan "<user goal>"    # Auto-assemble a verified command for any goal
 ```
 
-## 2. Built-in Composable Plugins (16 Verified, Zero-Conflict Blocks)
+## 2. Built-in Composable Plugins (20 Verified, Zero-Conflict Blocks)
 
 | Plugin | Category | Inputs | Outputs | Est. Tokens | Compatible Next |
 | :--- | :--- | :--- | :--- | ---: | :--- |
@@ -31,6 +31,10 @@ slimharness plan "<user goal>"    # Auto-assemble a verified command for any goa
 | `sql-migrator` | `database` | `schema_request.md` | `migration.sql` | ~900 | `code-scaffold`, `openapi-spec` |
 | `dockerfile-gen` | `devops` | `pyproject.toml`, `package.json`, `*.py` | `Dockerfile` | ~800 | `changelog-gen` |
 | `openapi-spec` | `api` | `api_brief.md`, `migration.sql` | `openapi.yaml` | ~1,400 | `code-scaffold`, `changelog-gen` |
+| `claim-verifier` | `research` | `*.md`, `*.txt`, `*.csv`, `*.json`, `*.py` | `claims.jsonl` | ~950 | `blind-adjudicator`, `method-card-distiller`, `latex-table`, `readme-doc-gen`, `changelog-gen` |
+| `blind-adjudicator` | `research` | `claims.jsonl`, `proposal.json`, `*.md`, `*.py` | `adjudication.json` | ~950 | `method-card-distiller`, `failure-memory-ledger`, `changelog-gen` |
+| `method-card-distiller` | `research` | `claims.jsonl`, `adjudication.json`, `*.md` | `METHOD_CARD.md` | ~850 | `latex-table`, `readme-doc-gen`, `changelog-gen` |
+| `failure-memory-ledger` | `research` | `adjudication.json`, `*.log`, `*.txt`, `*.md` | `failure_memory.jsonl` | ~800 | `spec-normalizer`, `code-scaffold`, `changelog-gen` |
 | `latex-table` | `research` | `results.csv`, `extracted.json` | `table.tex` | ~700 | — |
 
 ## 3. Rules for AI Auto-Assembly
@@ -65,4 +69,7 @@ slimharness pipe doc-to-json i18n-translator --input document.txt --workdir ./ou
 
 # Git Diff -> Structured Review -> Release Notes
 slimharness pipe pr-diff-review changelog-gen --input diff.patch --workdir ./out
+
+# Research Rigor Pipeline: Experiment -> Grounded Claims (V0-V3) -> Blind Adjudication -> Method Card -> LaTeX Table
+slimharness pipe claim-verifier blind-adjudicator method-card-distiller latex-table --input experiment.md --workdir ./out
 ```

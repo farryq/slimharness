@@ -1,0 +1,23 @@
+name: failure-memory-ledger
+version: "0.1.0"
+category: research
+description: Record deduplicated failure root causes, avoidance rules, and downstream consumption tracking into failure_memory.jsonl.
+estimated_tokens: 800
+inputs:
+  - "adjudication.json"
+  - "*.log"
+  - "*.txt"
+  - "*.md"
+outputs:
+  - "failure_memory.jsonl"
+requires_tags: []
+produces_tags:
+  - failure-memory
+compatible_next:
+  - spec-normalizer
+  - code-scaffold
+  - changelog-gen
+conflicts_with: []
+default_output_file: failure_memory.jsonl
+verify_script: verify.py
+max_repairs: 2

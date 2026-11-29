@@ -146,6 +146,18 @@ VERIFIED_RECIPES: list[dict[str, Any]] = [
         "plugins": ["pr-diff-review", "changelog-gen"],
         "command": "slimharness pipe pr-diff-review changelog-gen --input diff.patch --workdir ./out",
     },
+    {
+        "id": "research-rigor-distill",
+        "title": "Experiment Report -> Grounded Claims (V0-V3) -> Fail-Closed Blind Adjudication -> Method Card -> LaTeX Table",
+        "plugins": ["claim-verifier", "blind-adjudicator", "method-card-distiller", "latex-table"],
+        "command": "slimharness pipe claim-verifier blind-adjudicator method-card-distiller latex-table --input experiment.md --workdir ./out",
+    },
+    {
+        "id": "research-postmortem-ledger",
+        "title": "Failure Log -> Fail-Closed Adjudication -> Deduplicated Failure Memory Ledger",
+        "plugins": ["blind-adjudicator", "failure-memory-ledger"],
+        "command": "slimharness pipe blind-adjudicator failure-memory-ledger --input run_error.log --workdir ./out",
+    },
 ]
 
 
@@ -445,6 +457,10 @@ def plan_pipeline(goal: str, *, plugins_dir: str | Path | None = None) -> PlanRe
         ("openapi-spec", ("openapi", "swagger", "rest api", "api spec", "接口文档")),
         ("doc-to-json", ("extract", "contract", "json", "parse doc", "抽取", "合同")),
         ("i18n-translator", ("translate", "i18n", "locale", "localize", "翻译", "国际化")),
+        ("claim-verifier", ("claim", "evidence", "verify claim", "grounding", "验真", "证据对账")),
+        ("blind-adjudicator", ("adjudicat", "blind review", "redline", "盲评", "裁决")),
+        ("method-card-distiller", ("method card", "distill", "knowledge card", "招式卡", "闭环卡", "提炼")),
+        ("failure-memory-ledger", ("failure memory", "postmortem", "failure log", "失败记忆", "复盘")),
         ("latex-table", ("latex", "booktabs", "paper table", "论文表格")),
         ("code-scaffold", ("scaffold", "python", "module", "implement", "feature", "code", "生成代码", "脚手架")),
         ("pytest-fixer", ("pytest", "test", "fix test", "unit test", "单测", "测试")),

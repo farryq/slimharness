@@ -20,7 +20,7 @@ runner = CliRunner()
 
 def test_registry_doctor_is_100_percent_healthy():
     expected_count = len(discover_plugins())
-    assert expected_count >= 16
+    assert expected_count >= 20
 
     rep = doctor_registry()
     assert rep.plugins_checked == expected_count
@@ -89,6 +89,16 @@ def test_catalog_json_and_planner_auto_assembly():
     plan_zh = plan_pipeline("抽取合同为JSON并翻译成中文")
     assert plan_zh.plugins == ["doc-to-json", "i18n-translator"]
     assert plan_zh.compatibility.compatible is True
+
+    # Research rigor goal -> auto-assembles claim-verifier -> blind-adjudicator -> method-card-distiller -> latex-table
+    plan_res = plan_pipeline("对实验报告做证据对账验真、盲评裁决、提炼招式卡并生成论文表格")
+    assert plan_res.plugins == [
+        "claim-verifier",
+        "blind-adjudicator",
+        "method-card-distiller",
+        "latex-table",
+    ]
+    assert plan_res.compatibility.compatible is True
 
 
 def test_full_6_stage_lifecycle_pipe_with_anti_snowball_filtering(tmp_path: Path):

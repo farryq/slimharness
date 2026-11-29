@@ -1,0 +1,23 @@
+name: method-card-distiller
+version: "0.1.0"
+category: research
+description: Distill V2/V3 verified claims into a reusable METHOD_CARD.md with low-signal circuit breaking to prevent knowledge-base pollution.
+estimated_tokens: 850
+inputs:
+  - "claims.jsonl"
+  - "adjudication.json"
+  - "*.md"
+outputs:
+  - "METHOD_CARD.md"
+requires_tags:
+  - verified-claims
+produces_tags:
+  - method-card
+compatible_next:
+  - latex-table
+  - readme-doc-gen
+  - changelog-gen
+conflicts_with: []
+default_output_file: METHOD_CARD.md
+verify_script: verify.py
+max_repairs: 2
