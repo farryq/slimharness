@@ -1,0 +1,21 @@
+name: readme-doc-gen
+version: "0.1.0"
+category: docs
+description: Generate a concise, grounded README.md referencing the actual workspace module and usage examples.
+estimated_tokens: 900
+inputs:
+  - "*.py"
+  - "SPEC.md"
+outputs:
+  - "README.md"
+requires_tags:
+  - python-code
+produces_tags:
+  - readme-doc
+compatible_next:
+  - pr-diff-review
+  - changelog-gen
+conflicts_with: []
+default_output_file: README.md
+verify_script: verify.py
+max_repairs: 2

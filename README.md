@@ -126,20 +126,29 @@ slimharness plugins new my-custom-plugin --category coding
 slimharness pipe code-scaffold pytest-fixer --input SPEC.md --workdir ./out
 ```
 
-### Built-in Plugins (10 Ready-to-Compose Blocks)
+### Built-in Plugins (13 Ready-to-Compose Blocks)
+
+Flagship 6-stage AI Coding Lifecycle (`idea.txt` → `SPEC` → `Code` → `Pytest` → `Ruff Lint` → `README` → `Code Review`):
+
+```bash
+slimharness pipe spec-normalizer code-scaffold pytest-fixer lint-fixer readme-doc-gen pr-diff-review --input idea.txt --workdir ./out
+```
 
 | Plugin | Category | Est. Tokens / Run | Deterministic Verifier (`verify.py`) |
 | :--- | :--- | :---: | :--- |
+| [`spec-normalizer`](plugins/spec-normalizer) | `planning` | ~800 | Verifies standalone `Requirements`, `Edge Cases`, `Acceptance` sections |
 | [`code-scaffold`](plugins/code-scaffold) | `coding` | ~2,500 | AST syntax check + verifies `test_*.py` presence |
 | [`pytest-fixer`](plugins/pytest-fixer) | `testing` | ~1,200 | Runs `pytest -q` and applies minimal-slice fixes |
+| [`lint-fixer`](plugins/lint-fixer) | `quality` | ~950 | Runs `ruff check` + re-verifies `pytest -q` so lint never breaks tests |
+| [`readme-doc-gen`](plugins/readme-doc-gen) | `docs` | ~900 | Verifies H1, code blocks, and real workspace module references |
+| [`pr-diff-review`](plugins/pr-diff-review) | `review` | ~1,100 | Validates structured `review.json` (`severity`, `file`, `issue`, `fix`) |
+| [`changelog-gen`](plugins/changelog-gen) | `release` | ~650 | Validates Keep-a-Changelog Markdown headings & bullet items |
 | [`doc-to-json`](plugins/doc-to-json) | `data` | ~700 | Validates JSON syntax & optional `schema.json` via `jsonschema` |
 | [`i18n-translator`](plugins/i18n-translator) | `localization` | ~900 | Enforces 100% key parity & `{placeholder}` preservation |
-| [`pr-diff-review`](plugins/pr-diff-review) | `review` | ~1,100 | Validates structured `review.json` (`severity`, `file`, `issue`, `fix`) |
 | [`sql-migrator`](plugins/sql-migrator) | `database` | ~900 | Executes `migration.sql` twice in SQLite to prove validity & idempotency |
 | [`dockerfile-gen`](plugins/dockerfile-gen) | `devops` | ~800 | Lints pinned base tags, non-root `USER`, `CMD`, and zero secrets |
 | [`openapi-spec`](plugins/openapi-spec) | `api` | ~1,400 | Validates OpenAPI 3.x YAML structure (`info`, `paths`, operations) |
 | [`latex-table`](plugins/latex-table) | `research` | ~700 | Verifies balanced `table`/`tabular` environments & `booktabs` rules |
-| [`changelog-gen`](plugins/changelog-gen) | `release` | ~650 | Validates Keep-a-Changelog Markdown headings & bullet items |
 
 > **AI Auto-Assembly (`llms.txt` + `catalog --json` + `plugins doctor`)**: Every plugin declares typed `inputs`, `outputs`, `requires_tags`, `produces_tags`, and `compatible_next` contracts. Let **your own AI** (Claude Code / Cursor / Codex / ChatGPT) auto-assemble a verified, conflict-free pipeline in one click:
 > ```bash

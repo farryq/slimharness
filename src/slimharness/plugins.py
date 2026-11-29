@@ -81,10 +81,26 @@ class PipeOutcome(BaseModel):
 
 VERIFIED_RECIPES: list[dict[str, Any]] = [
     {
+        "id": "idea-to-reviewed-repo",
+        "title": "Idea -> SPEC -> Code -> Pytest -> Ruff Lint -> README -> Code Review",
+        "plugins": [
+            "spec-normalizer",
+            "code-scaffold",
+            "pytest-fixer",
+            "lint-fixer",
+            "readme-doc-gen",
+            "pr-diff-review",
+        ],
+        "command": (
+            "slimharness pipe spec-normalizer code-scaffold pytest-fixer lint-fixer "
+            "readme-doc-gen pr-diff-review --input idea.txt --workdir ./out"
+        ),
+    },
+    {
         "id": "spec-to-tested-code",
-        "title": "SPEC.md -> Python Module + Passing Pytest Suite",
-        "plugins": ["code-scaffold", "pytest-fixer"],
-        "command": "slimharness pipe code-scaffold pytest-fixer --input SPEC.md --workdir ./out",
+        "title": "SPEC.md -> Python Module + Passing Pytest Suite + Clean Ruff Lint",
+        "plugins": ["code-scaffold", "pytest-fixer", "lint-fixer"],
+        "command": "slimharness pipe code-scaffold pytest-fixer lint-fixer --input SPEC.md --workdir ./out",
     },
     {
         "id": "spec-to-dockerized-service",
@@ -404,6 +420,7 @@ def plan_pipeline(goal: str, *, plugins_dir: str | Path | None = None) -> PlanRe
     """Deterministically recommend a conflict-free, compatibility-verified plugin chain for a goal."""
     text = goal.lower()
     ordered_rules: list[tuple[str, tuple[str, ...]]] = [
+        ("spec-normalizer", ("idea", "spec", "requirement", "normalize", "需求", "规格")),
         ("sql-migrator", ("sql", "sqlite", "postgres", "migration", "schema", "database", "数据库", "建表")),
         ("openapi-spec", ("openapi", "swagger", "rest api", "api spec", "接口文档")),
         ("doc-to-json", ("extract", "contract", "json", "parse doc", "抽取", "合同")),
@@ -411,6 +428,8 @@ def plan_pipeline(goal: str, *, plugins_dir: str | Path | None = None) -> PlanRe
         ("latex-table", ("latex", "booktabs", "paper table", "论文表格")),
         ("code-scaffold", ("scaffold", "python", "module", "implement", "feature", "code", "生成代码", "脚手架")),
         ("pytest-fixer", ("pytest", "test", "fix test", "unit test", "单测", "测试")),
+        ("lint-fixer", ("lint", "ruff", "format", "clean code", "代码规范", "静态检查")),
+        ("readme-doc-gen", ("readme", "documentation", "docs", "写文档", "生成文档")),
         ("pr-diff-review", ("review", "diff", "audit", "pr", "代码审查")),
         ("dockerfile-gen", ("docker", "container", "dockerfile", "容器")),
         ("changelog-gen", ("changelog", "release note", "commits", "发布日志", "更新日志")),
@@ -437,6 +456,22 @@ def plan_pipeline(goal: str, *, plugins_dir: str | Path | None = None) -> PlanRe
     )
 
 
+def select_plugin_artifacts(plugin: PluginSpec, carry_rel_paths: list[str]) -> list[str]:
+    """Anti-context-snowball filter: pass ONLY workspace files matching plugin.inputs."""
+    if not carry_rel_paths:
+        return []
+    if not plugin.inputs:
+        return carry_rel_paths
+    matched = [
+        rel
+        for rel in carry_rel_paths
+        if _matches_any_pattern(Path(rel).name, plugin.inputs)
+        or _matches_any_pattern(rel, plugin.inputs)
+    ]
+    # Fallback only when zero patterns match (e.g., step 1 seeded with a custom-named file)
+    return matched if matched else carry_rel_paths[:2]
+
+
 def _build_plugin_prompt(
     plugin: PluginSpec,
     workdir: Path,
@@ -445,10 +480,11 @@ def _build_plugin_prompt(
     prompt_file = Path(plugin.plugin_dir) / "prompt.md"
     base_prompt = prompt_file.read_text(encoding="utf-8").strip()
 
+    selected = select_plugin_artifacts(plugin, carry_rel_paths)
     sections = [base_prompt]
-    if carry_rel_paths:
-        sections.append("\n## Input Artifacts (From Workspace / Previous Step)")
-        for rel in carry_rel_paths:
+    if selected:
+        sections.append("\n## Input Artifacts (Filtered by Plugin Contract)")
+        for rel in selected:
             fp = workdir / rel
             if fp.exists() and fp.is_file():
                 content = fp.read_text(encoding="utf-8", errors="replace")

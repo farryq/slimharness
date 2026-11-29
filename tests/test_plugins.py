@@ -12,12 +12,15 @@ from slimharness.plugins import discover_plugins, get_plugin, run_plugin_pipe
 runner = CliRunner()
 
 
-def test_discover_all_10_builtin_plugins_and_cli_list():
+def test_discover_all_builtin_plugins_and_cli_list():
     plugins = discover_plugins()
     names = {p.name for p in plugins}
-    assert {
+    expected = {
+        "spec-normalizer",
         "code-scaffold",
         "pytest-fixer",
+        "lint-fixer",
+        "readme-doc-gen",
         "doc-to-json",
         "i18n-translator",
         "pr-diff-review",
@@ -26,7 +29,8 @@ def test_discover_all_10_builtin_plugins_and_cli_list():
         "openapi-spec",
         "latex-table",
         "changelog-gen",
-    }.issubset(names)
+    }
+    assert expected.issubset(names)
 
     for p in plugins:
         pdir = Path(p.plugin_dir)
@@ -36,8 +40,8 @@ def test_discover_all_10_builtin_plugins_and_cli_list():
 
     res = runner.invoke(app, ["plugins", "list"])
     assert res.exit_code == 0
-    assert "10 plugins" in res.stdout
-    assert "sql-migrator" in res.stdout
+    assert f"{len(plugins)} plugins" in res.stdout
+    assert "lint-fixer" in res.stdout
 
     res_cat = runner.invoke(app, ["plugins", "list", "--category", "research"])
     assert res_cat.exit_code == 0
@@ -218,3 +222,40 @@ def test_plugins_new_scaffolds_discoverable_plugin(tmp_path: Path):
     found = discover_plugins(tmp_path)
     assert [p.name for p in found] == ["my-custom-check"]
     assert found[0].category == "security"
+
+
+def test_lifecycle_atomic_verifiers_catch_empty_sections_and_hallucinations(tmp_path: Path):
+    def _run(name: str, work: Path) -> subprocess.CompletedProcess[str]:
+        p = get_plugin(name)
+        return subprocess.run(
+            [sys.executable, str(Path(p.plugin_dir) / p.verify_script)],
+            cwd=work,
+            capture_output=True,
+            text=True,
+        )
+
+    # 1. spec-normalizer: rejects empty section
+    s_dir = tmp_path / "spec"
+    s_dir.mkdir()
+    (s_dir / "SPEC.md").write_text("# Spec\n## Requirements\n## Edge Cases\n- None\n## Acceptance\n- Pass\n", encoding="utf-8")
+    assert _run("spec-normalizer", s_dir).returncode != 0
+    (s_dir / "SPEC.md").write_text("# Spec\n## Requirements\n- Add func\n## Edge Cases\n- Zero\n## Acceptance\n- pytest passes\n", encoding="utf-8")
+    assert _run("spec-normalizer", s_dir).returncode == 0
+
+    # 2. lint-fixer: rejects unused import, passes clean code + pytest
+    l_dir = tmp_path / "lint"
+    l_dir.mkdir()
+    (l_dir / "mod.py").write_text("import os\ndef inc(x: int) -> int:\n    return x + 1\n", encoding="utf-8")
+    assert _run("lint-fixer", l_dir).returncode != 0
+    (l_dir / "mod.py").write_text("def inc(x: int) -> int:\n    return x + 1\n", encoding="utf-8")
+    (l_dir / "test_mod.py").write_text("from mod import inc\n\n\ndef test_inc():\n    assert inc(1) == 2\n", encoding="utf-8")
+    assert _run("lint-fixer", l_dir).returncode == 0
+
+    # 3. readme-doc-gen: rejects hallucinated README that doesn't mention workspace module
+    r_dir = tmp_path / "readme"
+    r_dir.mkdir()
+    (r_dir / "slugify.py").write_text("def slug(s: str) -> str:\n    return s.lower()\n", encoding="utf-8")
+    (r_dir / "README.md").write_text("# WrongPkg\n```python\nimport nonexistent\n```\n", encoding="utf-8")
+    assert _run("readme-doc-gen", r_dir).returncode != 0
+    (r_dir / "README.md").write_text("# Slugify\n```python\nfrom slugify import slug\n```\n", encoding="utf-8")
+    assert _run("readme-doc-gen", r_dir).returncode == 0

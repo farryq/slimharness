@@ -1,0 +1,22 @@
+name: lint-fixer
+version: "0.1.0"
+category: quality
+description: Fix Ruff lint, unused imports, and static code smells while keeping all workspace pytest tests green.
+estimated_tokens: 950
+inputs:
+  - "*.py"
+outputs:
+  - "*.py"
+requires_tags:
+  - python-code
+produces_tags:
+  - python-code
+  - linted-code
+compatible_next:
+  - readme-doc-gen
+  - dockerfile-gen
+  - pr-diff-review
+  - changelog-gen
+conflicts_with: []
+verify_script: verify.py
+max_repairs: 2

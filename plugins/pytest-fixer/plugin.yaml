@@ -15,6 +15,8 @@ produces_tags:
   - python-code
   - verified-tests
 compatible_next:
+  - lint-fixer
+  - readme-doc-gen
   - dockerfile-gen
   - changelog-gen
   - pr-diff-review

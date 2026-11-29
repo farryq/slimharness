@@ -1,0 +1,21 @@
+name: spec-normalizer
+version: "0.1.0"
+category: planning
+description: Turn a rough idea or prompt into a structured, verifiable SPEC.md (Requirements, Edge Cases, Acceptance).
+estimated_tokens: 800
+inputs:
+  - "idea.txt"
+  - "*.md"
+outputs:
+  - "SPEC.md"
+requires_tags: []
+produces_tags:
+  - spec
+compatible_next:
+  - code-scaffold
+  - sql-migrator
+  - openapi-spec
+conflicts_with: []
+default_output_file: SPEC.md
+verify_script: verify.py
+max_repairs: 2

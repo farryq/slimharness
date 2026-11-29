@@ -12,20 +12,23 @@ slimharness plugins doctor        # Verify all plugins are self-consistent & con
 slimharness plan "<user goal>"    # Auto-assemble a verified command for any goal
 ```
 
-## 2. Built-in Composable Plugins (10 Verified, Zero-Conflict Blocks)
+## 2. Built-in Composable Plugins (13 Verified, Zero-Conflict Blocks)
 
 | Plugin | Category | Inputs | Outputs | Est. Tokens | Compatible Next |
 | :--- | :--- | :--- | :--- | ---: | :--- |
-| `code-scaffold` | `coding` | `SPEC.md` | `*.py`, `test_*.py` | ~2,500 | `pytest-fixer`, `dockerfile-gen`, `pr-diff-review` |
-| `pytest-fixer` | `testing` | `*.py`, `test_*.py` | `*.py` | ~1,200 | `dockerfile-gen`, `changelog-gen`, `pr-diff-review` |
+| `spec-normalizer` | `planning` | `idea.txt`, `*.md` | `SPEC.md` | ~800 | `code-scaffold`, `sql-migrator`, `openapi-spec` |
+| `code-scaffold` | `coding` | `SPEC.md`, `openapi.yaml`, `migration.sql` | `*.py`, `test_*.py` | ~2,500 | `pytest-fixer`, `dockerfile-gen`, `pr-diff-review` |
+| `pytest-fixer` | `testing` | `*.py`, `test_*.py` | `*.py` | ~1,200 | `lint-fixer`, `readme-doc-gen`, `dockerfile-gen`, `changelog-gen`, `pr-diff-review` |
+| `lint-fixer` | `quality` | `*.py` | `*.py` | ~950 | `readme-doc-gen`, `dockerfile-gen`, `pr-diff-review`, `changelog-gen` |
+| `readme-doc-gen` | `docs` | `*.py`, `SPEC.md` | `README.md` | ~900 | `pr-diff-review`, `changelog-gen` |
+| `pr-diff-review` | `review` | `diff.patch`, `*.py` | `review.json` | ~1,100 | `changelog-gen` |
+| `changelog-gen` | `release` | `commits.txt`, `review.json` | `RELEASE_NOTES.md` | ~650 | — |
 | `doc-to-json` | `data` | `*.txt` | `extracted.json` | ~700 | `i18n-translator`, `latex-table` |
-| `i18n-translator` | `localization` | `source.json` or `extracted.json` | `translated.json` | ~900 | — |
-| `pr-diff-review` | `review` | `diff.patch` or `*.py` | `review.json` | ~1,100 | `changelog-gen` |
+| `i18n-translator` | `localization` | `source.json`, `extracted.json` | `translated.json` | ~900 | — |
 | `sql-migrator` | `database` | `schema_request.md` | `migration.sql` | ~900 | `code-scaffold`, `openapi-spec` |
 | `dockerfile-gen` | `devops` | `pyproject.toml`, `package.json`, `*.py` | `Dockerfile` | ~800 | `changelog-gen` |
 | `openapi-spec` | `api` | `api_brief.md`, `migration.sql` | `openapi.yaml` | ~1,400 | `code-scaffold`, `changelog-gen` |
 | `latex-table` | `research` | `results.csv`, `extracted.json` | `table.tex` | ~700 | — |
-| `changelog-gen` | `release` | `commits.txt`, `review.json` | `RELEASE_NOTES.md` | ~650 | — |
 
 ## 3. Rules for AI Auto-Assembly
 
@@ -39,8 +42,11 @@ slimharness plan "<user goal>"    # Auto-assemble a verified command for any goa
 ## 4. Verified One-Click Recipes
 
 ```bash
-# Spec -> Code + Passing Tests
-slimharness pipe code-scaffold pytest-fixer --input SPEC.md --workdir ./out
+# Full 6-Stage AI Coding Lifecycle: Idea -> SPEC -> Code -> Pytest -> Ruff Lint -> README -> Review
+slimharness pipe spec-normalizer code-scaffold pytest-fixer lint-fixer readme-doc-gen pr-diff-review --input idea.txt --workdir ./out
+
+# Spec -> Code + Passing Tests + Clean Ruff Lint
+slimharness pipe code-scaffold pytest-fixer lint-fixer --input SPEC.md --workdir ./out
 
 # Spec -> Code + Passing Tests + Hardened Dockerfile
 slimharness pipe code-scaffold pytest-fixer dockerfile-gen --input SPEC.md --workdir ./out
