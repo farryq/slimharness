@@ -67,33 +67,45 @@ slimharness run ./my-scaffold/pipeline.yaml --report-out savings.md
 
 ---
 
-## 可自由拼装的插件库（Plugin Registry）
+## 可自由拼装的插件库（20 个零冲突内置插件）
 
-像 Unix 管道一样按需拼装无状态 AI 积木 —— 每个插件自带 `plugin.yaml` + `prompt.md` + 确定性本地校验脚本 `verify.py`，上一步校验通过的产物自动喂给下一步，**全程 0 历史对话膨胀**：
+像 Unix 管道一样按需拼装无状态 AI 积木 —— 每个插件自带 `plugin.yaml` + `prompt.md` + 确定性本地校验脚本 `verify.py`，上一步校验通过的产物按契约过滤后自动喂给下一步，**全程 0 历史对话膨胀**：
 
 ```bash
-# 查看全部 10 个内置插件（支持 --category 按分类筛选）
+# 查看全部 20 个内置插件（支持 --category 按分类筛选）
 slimharness plugins list
 
-# 1 秒创建自定义 3 文件插件脚手架
-slimharness plugins new my-custom-plugin --category coding
+# 零 API Key 演练整条 9 步流水线（查看过滤输入、预估 Token 与省钱比例）
+slimharness pipe spec-normalizer code-scaffold pytest-fixer lint-fixer security-audit pyproject-packager github-actions-ci readme-doc-gen pr-diff-review --dry-run
 
-# 按需串接多个插件：先按 SPEC 生成代码与单测，再自动跑 pytest 切片修复
-slimharness pipe code-scaffold pytest-fixer --input SPEC.md --workdir ./out
+# 真实运行（支持 --resume 断点续跑，长链路中断后不重复烧 Token）
+slimharness pipe code-scaffold pytest-fixer lint-fixer --input SPEC.md --workdir ./out --resume
 ```
+
+### 旗舰 9 步「一句话 → 可上线开源仓库」主航道 + 科研严谨治理套件
 
 | 插件名 | 分类 | 预估单次 Token | 本地确定性校验（`verify.py`） |
 | :--- | :--- | :---: | :--- |
+| [`spec-normalizer`](plugins/spec-normalizer) | `planning` | ~800 | 校验独立 `Requirements` / `Edge Cases` / `Acceptance` 章节且非空 |
 | [`code-scaffold`](plugins/code-scaffold) | `coding` | ~2,500 | AST 语法校验生成的 `.py` 模块与 `test_*.py` |
 | [`pytest-fixer`](plugins/pytest-fixer) | `testing` | ~1,200 | 运行 `pytest -q` 并对失败文件最小切片修复 |
+| [`lint-fixer`](plugins/lint-fixer) | `quality` | ~950 | 运行 `ruff check` 并复跑 `pytest -q` 确保修风格不改挂测试 |
+| [`security-audit`](plugins/security-audit) | `security` | ~1,000 | AST + 正则扫描硬编码密钥、`eval`/`exec`、`shell=True`、SQL 注入 + 复跑单测 |
+| [`pyproject-packager`](plugins/pyproject-packager) | `packaging` | ~750 | `tomllib` 校验打包配置 + 防幻觉核对工作区模块与入口脚本 |
+| [`github-actions-ci`](plugins/github-actions-ci) | `devops` | ~750 | 校验 `.github/workflows/ci.yml` 的触发器、checkout/python、`ruff` 与 `pytest` |
+| [`readme-doc-gen`](plugins/readme-doc-gen) | `docs` | ~900 | 校验标题、代码块与工作区真实模块名引用（防文档幻觉） |
+| [`pr-diff-review`](plugins/pr-diff-review) | `review` | ~1,100 | 校验结构化 `review.json`（严重级/文件/问题/修复建议） |
+| [`changelog-gen`](plugins/changelog-gen) | `release` | ~650 | 校验 Keep-a-Changelog 标准标题与条目格式 |
+| [`claim-verifier`](plugins/claim-verifier) | `research` | ~950 | 校验 `V0`–`V3` 结论绑定工作区原文逐字证据（封死循环自证） |
+| [`blind-adjudicator`](plugins/blind-adjudicator) | `research` | ~950 | Fail-Closed 保护路径红线拦截 + 盲评共识一致性校验 |
+| [`method-card-distiller`](plugins/method-card-distiller) | `research` | ~850 | 低信号熔断（仅 `V2`/`V3` 验真证据允许提炼）+ 失效边界必填校验 |
+| [`failure-memory-ledger`](plugins/failure-memory-ledger) | `research` | ~800 | 失败复盘去重 + 反虚假消费追踪校验（`verified_improvement` 须有 `consumed_by`） |
+| [`latex-table`](plugins/latex-table) | `research` | ~700 | 校验 LaTeX `booktabs` 表格环境与花括号平衡 |
 | [`doc-to-json`](plugins/doc-to-json) | `data` | ~700 | 严格校验 JSON 与 `schema.json` |
 | [`i18n-translator`](plugins/i18n-translator) | `localization` | ~900 | 强制校验 100% Key 一致与 `{placeholder}` 占位符完整 |
-| [`pr-diff-review`](plugins/pr-diff-review) | `review` | ~1,100 | 校验结构化 `review.json`（严重级/文件/问题/修复建议） |
 | [`sql-migrator`](plugins/sql-migrator) | `database` | ~900 | 在内存 SQLite 连跑两次验证 SQL 语法与幂等性 |
 | [`dockerfile-gen`](plugins/dockerfile-gen) | `devops` | ~800 | 静态检查固定镜像版本、非 root `USER`、无明文密钥 |
 | [`openapi-spec`](plugins/openapi-spec) | `api` | ~1,400 | 校验 OpenAPI 3.x YAML 规范与接口路径结构 |
-| [`latex-table`](plugins/latex-table) | `research` | ~700 | 校验 LaTeX `booktabs` 表格环境与花括号平衡 |
-| [`changelog-gen`](plugins/changelog-gen) | `release` | ~650 | 校验 Keep-a-Changelog 标准标题与条目格式 |
 
 > **让你自己的 AI 一键自动拼装（`llms.txt` + `catalog --json` + 兼容性自检）**：所有插件均声明强类型输入/输出契约与下游兼容关系，运行前自动拦截冲突与断链：
 > ```bash

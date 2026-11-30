@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ast
 import fnmatch
+import json
 import shutil
 import sys
 from pathlib import Path
@@ -11,7 +12,7 @@ import yaml
 from pydantic import BaseModel, Field
 
 from .client import LLMCaller, LLMClient, ModelTier
-from .ledger import SavingsReport, TokenLedger
+from .ledger import SavingsReport, TokenLedger, simulate_snowball_baseline
 from .parser import parse_structured_files, safe_write_files
 from .repair import build_minimal_repair_prompt, extract_error_files
 from .runner import DEFAULT_SYSTEM_PROMPT
@@ -41,6 +42,25 @@ class CompatibilityIssue(BaseModel):
     step: str
     code: str
     message: str
+
+
+class DryRunStep(BaseModel):
+    step: int
+    plugin_name: str
+    category: str
+    matched_inputs: list[str]
+    expected_outputs: list[str]
+    estimated_tokens: int
+    verify_script: str
+
+
+class DryRunReport(BaseModel):
+    plugins: list[str]
+    compatible: bool
+    estimated_total_tokens: int
+    baseline_agent_tokens: int
+    projected_savings_pct: float
+    steps: list[DryRunStep]
 
 
 class CompatibilityReport(BaseModel):
@@ -162,15 +182,29 @@ VERIFIED_RECIPES: list[dict[str, Any]] = [
 
 
 def default_plugins_dir() -> Path:
-    """Locate the built-in plugins/ directory in the repository or package root."""
+    """Locate the built-in plugins/ directory (workspace, editable repo, or bundled wheel)."""
     candidates = [
         Path.cwd() / "plugins",
         Path(__file__).resolve().parents[2] / "plugins",
+        Path(__file__).resolve().parent / "_bundled" / "plugins",
+    ]
+    for cand in candidates:
+        if cand.is_dir() and any((sub / "plugin.yaml").exists() for sub in cand.iterdir() if sub.is_dir()):
+            return cand.resolve()
+    return candidates[-1].resolve()
+
+
+def default_templates_dir() -> Path:
+    """Locate the built-in templates/ directory (workspace, editable repo, or bundled wheel)."""
+    candidates = [
+        Path.cwd() / "templates",
+        Path(__file__).resolve().parents[2] / "templates",
+        Path(__file__).resolve().parent / "_bundled" / "templates",
     ]
     for cand in candidates:
         if cand.is_dir():
             return cand.resolve()
-    return candidates[1].resolve()
+    return candidates[-1].resolve()
 
 
 def discover_plugins(plugins_dir: str | Path | None = None) -> list[PluginSpec]:
@@ -533,6 +567,82 @@ def _build_plugin_prompt(
     return "\n\n".join(sections)
 
 
+def dry_run_plugin_pipe(
+    plugin_names: list[str],
+    *,
+    input_files: list[str | Path] | None = None,
+    plugins_dir: str | Path | None = None,
+) -> DryRunReport:
+    """Zero-API-key preview of a plugin pipe: validates contracts, anti-snowball filtering, and projected savings."""
+    compat = validate_pipe_compatibility(
+        plugin_names,
+        seed_files=[str(f) for f in (input_files or [])],
+        plugins_dir=plugins_dir,
+    )
+    if not compat.compatible:
+        details = "; ".join(f"[{i.step}] {i.message}" for i in compat.issues)
+        raise ValueError(f"Incompatible plugin pipe: {details}")
+
+    carry_rel_paths: list[str] = [Path(f).name for f in (input_files or [])]
+    steps: list[DryRunStep] = []
+
+    for idx, pname in enumerate(plugin_names, start=1):
+        plugin = get_plugin(pname, plugins_dir=plugins_dir)
+        matched = select_plugin_artifacts(plugin, carry_rel_paths)
+        steps.append(
+            DryRunStep(
+                step=idx,
+                plugin_name=plugin.name,
+                category=plugin.category,
+                matched_inputs=matched,
+                expected_outputs=list(plugin.outputs),
+                estimated_tokens=plugin.estimated_tokens,
+                verify_script=plugin.verify_script,
+            )
+        )
+        for out_pat in plugin.outputs:
+            rep_name = out_pat.replace("*.py", "module.py").replace("test_*.py", "test_module.py")
+            if rep_name not in carry_rel_paths:
+                carry_rel_paths.append(rep_name)
+
+    baseline_turns = max(30, len(plugin_names) * 30)
+    base_tokens, _ = simulate_snowball_baseline(turns=baseline_turns)
+    est_tokens = compat.estimated_total_tokens
+    savings_pct = round(((base_tokens - est_tokens) / base_tokens) * 100.0, 1) if base_tokens > 0 else 0.0
+
+    return DryRunReport(
+        plugins=plugin_names,
+        compatible=True,
+        estimated_total_tokens=est_tokens,
+        baseline_agent_tokens=base_tokens,
+        projected_savings_pct=max(0.0, savings_pct),
+        steps=steps,
+    )
+
+
+STATE_FILENAME = ".slimharness_state.json"
+
+
+def _load_pipe_state(work: Path) -> dict[str, Any]:
+    state_path = work / STATE_FILENAME
+    if not state_path.exists():
+        return {}
+    try:
+        data = json.loads(state_path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except json.JSONDecodeError:
+        return {}
+
+
+def _save_pipe_state(work: Path, completed: list[dict[str, Any]], carry_rel_paths: list[str]) -> None:
+    state_path = work / STATE_FILENAME
+    payload = {
+        "completed_steps": completed,
+        "carry_rel_paths": carry_rel_paths,
+    }
+    state_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
 def run_plugin_pipe(
     plugin_names: list[str],
     *,
@@ -543,6 +653,7 @@ def run_plugin_pipe(
     plugins_dir: str | Path | None = None,
     caller: LLMCaller | None = None,
     strict_compatibility: bool = True,
+    resume: bool = False,
 ) -> PipeOutcome:
     """Chain multiple plugins: each step's verified outputs automatically feed the next step."""
     if strict_compatibility:
@@ -573,9 +684,52 @@ def run_plugin_pipe(
     client: LLMCaller = caller or LLMClient()
     ledger = TokenLedger(" -> ".join(plugin_names))
     steps: list[PluginStepResult] = []
+    completed_state: list[dict[str, Any]] = []
     overall_ok = True
 
-    for pname in plugin_names:
+    # Resume from checkpointed prefix when --resume is enabled
+    resume_prefix_len = 0
+    if resume:
+        saved = _load_pipe_state(work)
+        saved_steps = saved.get("completed_steps", [])
+        if isinstance(saved_steps, list):
+            for idx, entry in enumerate(saved_steps):
+                if (
+                    idx < len(plugin_names)
+                    and isinstance(entry, dict)
+                    and entry.get("plugin_name") == plugin_names[idx]
+                ):
+                    written_list = [str(x) for x in entry.get("written_files", [])]
+                    steps.append(
+                        PluginStepResult(
+                            plugin_name=plugin_names[idx],
+                            passed=True,
+                            written_files=written_list,
+                            verify=VerifyResult(
+                                command="resume-checkpoint",
+                                exit_code=0,
+                                passed=True,
+                                duration_ms=0,
+                                stdout="",
+                                stderr="",
+                                summary="Resumed from checkpoint (.slimharness_state.json)",
+                            ),
+                        )
+                    )
+                    completed_state.append(
+                        {"plugin_name": plugin_names[idx], "written_files": written_list}
+                    )
+                    resume_prefix_len += 1
+                else:
+                    break
+        saved_carry = saved.get("carry_rel_paths", [])
+        if resume_prefix_len > 0 and isinstance(saved_carry, list):
+            for rel in saved_carry:
+                rel_s = str(rel)
+                if rel_s not in carry_rel_paths and (work / rel_s).exists():
+                    carry_rel_paths.append(rel_s)
+
+    for pname in plugin_names[resume_prefix_len:]:
         plugin = get_plugin(pname, plugins_dir=plugins_dir)
         verify_script = (Path(plugin.plugin_dir) / plugin.verify_script).resolve()
         verify_cmd = f'"{sys.executable}" "{verify_script}"'
@@ -672,6 +826,11 @@ def run_plugin_pipe(
         if not verify.passed:
             overall_ok = False
             break
+
+        completed_state.append(
+            {"plugin_name": plugin.name, "written_files": unique_step_written}
+        )
+        _save_pipe_state(work, completed_state, carry_rel_paths)
 
     baseline_turns = max(30, len(plugin_names) * 30)
     report = ledger.build_report(success=overall_ok, baseline_turns=baseline_turns)

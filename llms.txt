@@ -39,8 +39,8 @@ slimharness plan "<user goal>"    # Auto-assemble a verified command for any goa
 
 ## 3. Rules for AI Auto-Assembly
 
-1. **Always check compatibility first**: run `slimharness plugins check <p1> <p2> ... --input <seed>` before executing `slimharness pipe`.
-2. **Never invent flags**: use `--input <file>` to seed step 1, `--workdir <dir>` for artifacts, and set `SLIMHARNESS_BASE_URL`, `SLIMHARNESS_API_KEY`, `SLIMHARNESS_MODEL` via environment variables.
+1. **Always check compatibility first**: run `slimharness plugins check <p1> <p2> ... --input <seed>` (or `slimharness pipe <p1> <p2> ... --dry-run` for a zero-API-key preview) before executing `slimharness pipe`.
+2. **Never invent flags**: use `--input <file>` to seed step 1, `--workdir <dir>` for artifacts, `--resume` to continue from `.slimharness_state.json`, and set `SLIMHARNESS_BASE_URL`, `SLIMHARNESS_API_KEY`, `SLIMHARNESS_MODEL` via environment variables.
 3. **Companion CLI tools in the `farryq` ecosystem**:
    - `mcpweigh` (`npx @farryq/mcpweigh proxy`): Lazy-load MCP gateway cutting agent context overhead by up to 99%.
    - `tabpeek` (`tabpeek peek/diff --json`): 1-second local DuckDB data profiler & PR diff.

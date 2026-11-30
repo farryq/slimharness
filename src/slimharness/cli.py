@@ -17,8 +17,10 @@ from .ledger import (
 )
 from .plugins import (
     build_catalog,
+    default_templates_dir,
     discover_plugins,
     doctor_registry,
+    dry_run_plugin_pipe,
     get_plugin,
     plan_pipeline,
     run_plugin_pipe,
@@ -73,7 +75,7 @@ def init(
     ),
 ) -> None:
     """Scaffold a ready-to-run slimharness pipeline from a built-in template."""
-    repo_templates = Path(__file__).resolve().parents[2] / "templates" / template
+    repo_templates = default_templates_dir() / template
     if not repo_templates.exists():
         console.print(f"[red]Template not found:[/red] {template}")
         raise typer.Exit(code=1)
@@ -307,8 +309,50 @@ def pipe(
     api_key: str = typer.Option("${SLIMHARNESS_API_KEY}", "--api-key", help="API key or ${ENV_VAR}"),
     model: str = typer.Option("${SLIMHARNESS_MODEL}", "--model", help="Model name or ${ENV_VAR}"),
     report_out: Path | None = typer.Option(None, "--report-out", help="Write Markdown savings report to file"),
+    dry_run: bool = typer.Option(
+        False,
+        "--dry-run",
+        help="Zero-API-key preview: verify compatibility, show per-step filtered inputs & projected token savings",
+    ),
+    resume: bool = typer.Option(
+        False,
+        "--resume",
+        help="Resume from .slimharness_state.json in workdir, skipping already-passed prefix steps",
+    ),
+    as_json: bool = typer.Option(False, "--json", help="Output dry-run plan as JSON"),
 ) -> None:
     """Chain multiple plugins so verified outputs from step N feed directly into step N+1."""
+    if dry_run:
+        plan_rep = dry_run_plugin_pipe(
+            plugin_names,
+            input_files=input_file,
+            plugins_dir=plugins_dir,
+        )
+        if as_json:
+            typer.echo(json.dumps(plan_rep.model_dump(), indent=2, ensure_ascii=False))
+            return
+        table = Table(title=f"slimharness pipe --dry-run ({len(plan_rep.steps)} steps · 0 API calls)")
+        table.add_column("#", justify="right", style="bold")
+        table.add_column("Plugin", style="bold cyan")
+        table.add_column("Filtered Inputs")
+        table.add_column("Outputs")
+        table.add_column("Est. Tokens", justify="right", style="green")
+        for s in plan_rep.steps:
+            table.add_row(
+                str(s.step),
+                s.plugin_name,
+                ", ".join(s.matched_inputs) or "(prompt only)",
+                ", ".join(s.expected_outputs) or "-",
+                f"~{s.estimated_tokens:,}",
+            )
+        console.print(table)
+        console.print(
+            f"[green]✓ Compatible[/green] · Est. total: [bold]~{plan_rep.estimated_total_tokens:,}[/bold] tokens "
+            f"vs. multi-turn agent ~{plan_rep.baseline_agent_tokens:,} tokens "
+            f"([bold green]-{plan_rep.projected_savings_pct:.1f}%[/bold green])"
+        )
+        return
+
     tier = ModelTier(name="pipe-tier", base_url=base_url, api_key=api_key, model=model)
     outcome = run_plugin_pipe(
         plugin_names,
@@ -316,6 +360,7 @@ def pipe(
         primary_tier=tier,
         input_files=input_file,
         plugins_dir=plugins_dir,
+        resume=resume,
     )
     if report_out:
         report_out.parent.mkdir(parents=True, exist_ok=True)

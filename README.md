@@ -122,8 +122,11 @@ slimharness plugins info code-scaffold
 # Scaffold your own custom 3-file plugin in 1 second
 slimharness plugins new my-custom-plugin --category coding
 
-# Chain plugins: scaffold from SPEC.md -> auto-verify & fix with pytest
-slimharness pipe code-scaffold pytest-fixer --input SPEC.md --workdir ./out
+# Preview any pipeline with ZERO API key (shows filtered inputs, contracts & projected savings)
+slimharness pipe spec-normalizer code-scaffold pytest-fixer lint-fixer security-audit pyproject-packager github-actions-ci readme-doc-gen pr-diff-review --dry-run
+
+# Chain plugins with --resume checkpointing (skips already-passed steps if interrupted)
+slimharness pipe code-scaffold pytest-fixer lint-fixer --input SPEC.md --workdir ./out --resume
 ```
 
 ### Built-in Plugins (20 Ready-to-Compose Blocks)

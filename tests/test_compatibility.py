@@ -191,3 +191,104 @@ def test_llms_txt_exists_at_repo_root():
     content = llms_path.read_text(encoding="utf-8")
     assert "slimharness catalog --json" in content
     assert "slimharness plugins doctor" in content
+
+
+def test_pipe_dry_run_cli_requires_zero_api_keys():
+    res = runner.invoke(
+        app,
+        [
+            "pipe",
+            "spec-normalizer",
+            "code-scaffold",
+            "pytest-fixer",
+            "lint-fixer",
+            "security-audit",
+            "pyproject-packager",
+            "github-actions-ci",
+            "readme-doc-gen",
+            "pr-diff-review",
+            "--dry-run",
+            "--json",
+        ],
+    )
+    assert res.exit_code == 0
+    data = json.loads(res.stdout)
+    assert data["compatible"] is True
+    assert len(data["steps"]) == 9
+    assert data["projected_savings_pct"] > 95.0
+
+
+def test_pipe_resume_skips_completed_prefix_steps(tmp_path: Path):
+    spec_file = tmp_path / "SPEC.md"
+    spec_file.write_text("Implement double(x) in dbl.py and test_dbl.py", encoding="utf-8")
+    work = tmp_path / "resume_work"
+
+    class FirstRunFailsStep2:
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def complete(self, tier: ModelTier, system_prompt: str, user_prompt: str) -> LLMResponse:
+            self.calls += 1
+            if self.calls == 1:
+                content = (
+                    '<file path="dbl.py">\ndef double(x: int) -> int:\n    return x + 1\n</file>\n'
+                    '<file path="test_dbl.py">\nfrom dbl import double\ndef test_d():\n    assert double(3) == 6\n</file>'
+                )
+            else:
+                # Keep failing pytest-fixer on run #1
+                content = '<file path="dbl.py">\ndef double(x: int) -> int:\n    return x + 1\n</file>'
+            return LLMResponse(
+                content=content,
+                model=tier.model,
+                tier_name=tier.name,
+                prompt_tokens=200,
+                completion_tokens=80,
+                total_tokens=280,
+                cost_usd=0.0001,
+                latency_ms=20,
+            )
+
+    tier = ModelTier(name="mock-fast", model="mock-1", api_key="YOUR_API_KEY")
+    run1 = run_plugin_pipe(
+        ["code-scaffold", "pytest-fixer"],
+        workdir=work,
+        primary_tier=tier,
+        input_files=[spec_file],
+        caller=FirstRunFailsStep2(),
+    )
+    assert run1.success is False
+    assert run1.steps[0].passed is True
+    assert (work / ".slimharness_state.json").exists()
+
+    class SecondRunFixesStep2Only:
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def complete(self, tier: ModelTier, system_prompt: str, user_prompt: str) -> LLMResponse:
+            self.calls += 1
+            # Must ONLY be called for pytest-fixer (step 2), NOT code-scaffold (step 1)!
+            content = '<file path="dbl.py">\ndef double(x: int) -> int:\n    return x * 2\n</file>'
+            return LLMResponse(
+                content=content,
+                model=tier.model,
+                tier_name=tier.name,
+                prompt_tokens=200,
+                completion_tokens=80,
+                total_tokens=280,
+                cost_usd=0.0001,
+                latency_ms=20,
+            )
+
+    caller2 = SecondRunFixesStep2Only()
+    run2 = run_plugin_pipe(
+        ["code-scaffold", "pytest-fixer"],
+        workdir=work,
+        primary_tier=tier,
+        input_files=[spec_file],
+        caller=caller2,
+        resume=True,
+    )
+    assert run2.success is True
+    assert caller2.calls == 1
+    assert run2.steps[0].verify.command == "resume-checkpoint"
+    assert run2.steps[1].passed is True
