@@ -1,0 +1,25 @@
+name: vitest-fixer
+version: "0.1.0"
+category: testing
+description: Run local Vitest (or structural TS test verification) and apply minimal-slice fixes to make TypeScript tests pass.
+estimated_tokens: 1150
+inputs:
+  - "*.ts"
+  - "*.test.ts"
+  - "package.json"
+  - "tsconfig.json"
+outputs:
+  - "*.ts"
+requires_tags:
+  - ts-code
+  - ts-tests
+produces_tags:
+  - ts-code
+  - verified-ts-tests
+compatible_next:
+  - dockerfile-gen
+  - pr-diff-review
+  - changelog-gen
+conflicts_with: []
+verify_script: verify.py
+max_repairs: 2

@@ -1,0 +1,25 @@
+name: ts-scaffold
+version: "0.1.0"
+category: coding
+description: Generate a clean TypeScript module (*.ts), Vitest test file (*.test.ts), tsconfig.json, and package.json from a SPEC.md.
+estimated_tokens: 2400
+inputs:
+  - "SPEC.md"
+  - "openapi.yaml"
+outputs:
+  - "*.ts"
+  - "*.test.ts"
+  - "package.json"
+  - "tsconfig.json"
+requires_tags: []
+produces_tags:
+  - ts-code
+  - ts-tests
+compatible_next:
+  - vitest-fixer
+  - dockerfile-gen
+  - pr-diff-review
+  - changelog-gen
+conflicts_with: []
+verify_script: verify.py
+max_repairs: 2

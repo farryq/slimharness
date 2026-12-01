@@ -67,12 +67,12 @@ slimharness run ./my-scaffold/pipeline.yaml --report-out savings.md
 
 ---
 
-## 可自由拼装的插件库（20 个零冲突内置插件）
+## 可自由拼装的插件库（24 个零冲突内置插件）
 
 像 Unix 管道一样按需拼装无状态 AI 积木 —— 每个插件自带 `plugin.yaml` + `prompt.md` + 确定性本地校验脚本 `verify.py`，上一步校验通过的产物按契约过滤后自动喂给下一步，**全程 0 历史对话膨胀**：
 
 ```bash
-# 查看全部 20 个内置插件（支持 --category 按分类筛选）
+# 查看全部 24 个内置插件（支持 --category 按分类筛选）
 slimharness plugins list
 
 # 零 API Key 演练整条 9 步流水线（查看过滤输入、预估 Token 与省钱比例）
@@ -100,6 +100,10 @@ slimharness pipe code-scaffold pytest-fixer lint-fixer --input SPEC.md --workdir
 | [`blind-adjudicator`](plugins/blind-adjudicator) | `research` | ~950 | Fail-Closed 保护路径红线拦截 + 盲评共识一致性校验 |
 | [`method-card-distiller`](plugins/method-card-distiller) | `research` | ~850 | 低信号熔断（仅 `V2`/`V3` 验真证据允许提炼）+ 失效边界必填校验 |
 | [`failure-memory-ledger`](plugins/failure-memory-ledger) | `research` | ~800 | 失败复盘去重 + 反虚假消费追踪校验（`verified_improvement` 须有 `consumed_by`） |
+| [`data-cleaner`](plugins/data-cleaner) | `data` | ~900 | 运行 `clean_data.py` 并校验 `clean.csv` 列对齐与非空完整性（直连 `tabpeek`） |
+| [`figforge-plotter`](plugins/figforge-plotter) | `research` | ~800 | 校验 `figure.fig.yaml` 的 8 大 `figforge` 期刊规范与真实 CSV 列名（防幻觉） |
+| [`ts-scaffold`](plugins/ts-scaffold) | `coding` | ~2,400 | 校验 TS 模块 + Vitest 单测 + `package.json`/`tsconfig.json` + 可选 `tsc --noEmit` |
+| [`vitest-fixer`](plugins/vitest-fixer) | `testing` | ~1,150 | 本地运行 `vitest run` 并拦截 `.skip` 与未实现桩函数 |
 | [`latex-table`](plugins/latex-table) | `research` | ~700 | 校验 LaTeX `booktabs` 表格环境与花括号平衡 |
 | [`doc-to-json`](plugins/doc-to-json) | `data` | ~700 | 严格校验 JSON 与 `schema.json` |
 | [`i18n-translator`](plugins/i18n-translator) | `localization` | ~900 | 强制校验 100% Key 一致与 `{placeholder}` 占位符完整 |

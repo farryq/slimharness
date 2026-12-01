@@ -1,0 +1,22 @@
+name: figforge-plotter
+version: "0.1.0"
+category: research
+description: Generate a publication-ready figure.fig.yaml compatible with farryq/figforge (8 journal presets) grounded in real CSV columns.
+estimated_tokens: 800
+inputs:
+  - "clean.csv"
+  - "results.csv"
+  - "*.csv"
+outputs:
+  - "figure.fig.yaml"
+requires_tags: []
+produces_tags:
+  - figforge-spec
+compatible_next:
+  - latex-table
+  - claim-verifier
+  - changelog-gen
+conflicts_with: []
+default_output_file: figure.fig.yaml
+verify_script: verify.py
+max_repairs: 2

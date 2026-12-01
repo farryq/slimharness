@@ -6,6 +6,7 @@ estimated_tokens: 1100
 inputs:
   - "diff.patch"
   - "*.py"
+  - "*.ts"
 outputs:
   - "review.json"
 requires_tags: []

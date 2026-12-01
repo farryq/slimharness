@@ -12,7 +12,7 @@ slimharness plugins doctor        # Verify all plugins are self-consistent & con
 slimharness plan "<user goal>"    # Auto-assemble a verified command for any goal
 ```
 
-## 2. Built-in Composable Plugins (20 Verified, Zero-Conflict Blocks)
+## 2. Built-in Composable Plugins (24 Verified, Zero-Conflict Blocks)
 
 | Plugin | Category | Inputs | Outputs | Est. Tokens | Compatible Next |
 | :--- | :--- | :--- | :--- | ---: | :--- |
@@ -35,6 +35,10 @@ slimharness plan "<user goal>"    # Auto-assemble a verified command for any goa
 | `blind-adjudicator` | `research` | `claims.jsonl`, `proposal.json`, `*.md`, `*.py` | `adjudication.json` | ~950 | `method-card-distiller`, `failure-memory-ledger`, `changelog-gen` |
 | `method-card-distiller` | `research` | `claims.jsonl`, `adjudication.json`, `*.md` | `METHOD_CARD.md` | ~850 | `latex-table`, `readme-doc-gen`, `changelog-gen` |
 | `failure-memory-ledger` | `research` | `adjudication.json`, `*.log`, `*.txt`, `*.md` | `failure_memory.jsonl` | ~800 | `spec-normalizer`, `code-scaffold`, `changelog-gen` |
+| `data-cleaner` | `data` | `*.csv`, `*.tsv`, `*.jsonl`, `*.txt` | `clean_data.py`, `clean.csv` | ~900 | `figforge-plotter`, `latex-table`, `claim-verifier` |
+| `figforge-plotter` | `research` | `clean.csv`, `results.csv`, `*.csv` | `figure.fig.yaml` | ~800 | `latex-table`, `claim-verifier`, `changelog-gen` |
+| `ts-scaffold` | `coding` | `SPEC.md`, `openapi.yaml` | `*.ts`, `*.test.ts`, `package.json`, `tsconfig.json` | ~2,400 | `vitest-fixer`, `dockerfile-gen`, `pr-diff-review`, `changelog-gen` |
+| `vitest-fixer` | `testing` | `*.ts`, `*.test.ts`, `package.json`, `tsconfig.json` | `*.ts` | ~1,150 | `dockerfile-gen`, `pr-diff-review`, `changelog-gen` |
 | `latex-table` | `research` | `results.csv`, `extracted.json` | `table.tex` | ~700 | — |
 
 ## 3. Rules for AI Auto-Assembly

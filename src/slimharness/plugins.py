@@ -178,6 +178,18 @@ VERIFIED_RECIPES: list[dict[str, Any]] = [
         "plugins": ["blind-adjudicator", "failure-memory-ledger"],
         "command": "slimharness pipe blind-adjudicator failure-memory-ledger --input run_error.log --workdir ./out",
     },
+    {
+        "id": "ts-spec-to-tested-module",
+        "title": "Idea -> SPEC.md -> TypeScript Module + Vitest Suite -> Code Review",
+        "plugins": ["spec-normalizer", "ts-scaffold", "vitest-fixer", "pr-diff-review"],
+        "command": "slimharness pipe spec-normalizer ts-scaffold vitest-fixer pr-diff-review --input idea.txt --workdir ./out",
+    },
+    {
+        "id": "data-to-publication-figure",
+        "title": "Raw CSV/JSONL -> Clean CSV (tabpeek-ready) -> figforge Publication Figure Spec -> LaTeX Table",
+        "plugins": ["data-cleaner", "figforge-plotter", "latex-table"],
+        "command": "slimharness pipe data-cleaner figforge-plotter latex-table --input raw.csv --workdir ./out",
+    },
 ]
 
 
@@ -490,12 +502,16 @@ def plan_pipeline(goal: str, *, plugins_dir: str | Path | None = None) -> PlanRe
         ("sql-migrator", ("sql", "sqlite", "postgres", "migration", "schema", "database", "数据库", "建表")),
         ("openapi-spec", ("openapi", "swagger", "rest api", "api spec", "接口文档")),
         ("doc-to-json", ("extract", "contract", "json", "parse doc", "抽取", "合同")),
+        ("data-cleaner", ("clean csv", "clean data", "data cleaner", "dirty csv", "数据清洗", "清洗数据")),
         ("i18n-translator", ("translate", "i18n", "locale", "localize", "翻译", "国际化")),
         ("claim-verifier", ("claim", "evidence", "verify claim", "grounding", "验真", "证据对账")),
         ("blind-adjudicator", ("adjudicat", "blind review", "redline", "盲评", "裁决")),
         ("method-card-distiller", ("method card", "distill", "knowledge card", "招式卡", "闭环卡", "提炼")),
         ("failure-memory-ledger", ("failure memory", "postmortem", "failure log", "失败记忆", "复盘")),
+        ("figforge-plotter", ("figforge", "publication figure", "nature figure", "neurips figure", "科研配图", "论文出图")),
         ("latex-table", ("latex", "booktabs", "paper table", "论文表格")),
+        ("ts-scaffold", ("typescript", "ts module", "ts scaffold", "node module", "ts脚手架")),
+        ("vitest-fixer", ("vitest", "fix ts test", "typescript test", "ts单测")),
         ("code-scaffold", ("scaffold", "python", "module", "implement", "feature", "code", "生成代码", "脚手架")),
         ("pytest-fixer", ("pytest", "test", "fix test", "unit test", "单测", "测试")),
         ("lint-fixer", ("lint", "ruff", "format", "clean code", "代码规范", "静态检查")),

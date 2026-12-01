@@ -20,7 +20,7 @@ runner = CliRunner()
 
 def test_registry_doctor_is_100_percent_healthy():
     expected_count = len(discover_plugins())
-    assert expected_count >= 20
+    assert expected_count >= 24
 
     rep = doctor_registry()
     assert rep.plugins_checked == expected_count
@@ -99,6 +99,11 @@ def test_catalog_json_and_planner_auto_assembly():
         "latex-table",
     ]
     assert plan_res.compatibility.compatible is True
+
+    # Data -> figforge -> LaTeX ecosystem bridge auto-assembly
+    plan_eco = plan_pipeline("数据清洗后用科研配图并生成论文表格")
+    assert plan_eco.plugins == ["data-cleaner", "figforge-plotter", "latex-table"]
+    assert plan_eco.compatibility.compatible is True
 
 
 def test_full_6_stage_lifecycle_pipe_with_anti_snowball_filtering(tmp_path: Path):

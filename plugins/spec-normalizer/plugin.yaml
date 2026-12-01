@@ -13,6 +13,7 @@ produces_tags:
   - spec
 compatible_next:
   - code-scaffold
+  - ts-scaffold
   - sql-migrator
   - openapi-spec
 conflicts_with: []

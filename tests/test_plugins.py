@@ -34,6 +34,10 @@ def test_discover_all_builtin_plugins_and_cli_list():
         "blind-adjudicator",
         "method-card-distiller",
         "failure-memory-ledger",
+        "data-cleaner",
+        "figforge-plotter",
+        "ts-scaffold",
+        "vitest-fixer",
         "latex-table",
         "changelog-gen",
     }
@@ -474,3 +478,54 @@ def test_research_rigor_verifiers_enforce_anti_gaming_and_low_signal_breakers(tm
         encoding="utf-8",
     )
     assert _run("failure-memory-ledger", f_dir).returncode == 0
+
+
+def test_ts_and_ecosystem_bridge_verifiers(tmp_path: Path):
+    def _run(name: str, work: Path) -> subprocess.CompletedProcess[str]:
+        p = get_plugin(name)
+        return subprocess.run(
+            [sys.executable, str(Path(p.plugin_dir) / p.verify_script)],
+            cwd=work,
+            capture_output=True,
+            text=True,
+        )
+
+    # 1. ts-scaffold: rejects unbalanced braces / missing configs, passes clean TS + Vitest + configs
+    ts_dir = tmp_path / "ts"
+    ts_dir.mkdir()
+    (ts_dir / "package.json").write_text('{"name":"demo","type":"module"}\n', encoding="utf-8")
+    (ts_dir / "tsconfig.json").write_text('{"compilerOptions":{"strict":true}}\n', encoding="utf-8")
+    (ts_dir / "math.ts").write_text("export function add(a: number, b: number): number { return a + b;\n", encoding="utf-8")
+    (ts_dir / "math.test.ts").write_text("import { expect, it } from 'vitest';\nit('adds', () => { expect(1).toBe(1); });\n", encoding="utf-8")
+    assert _run("ts-scaffold", ts_dir).returncode != 0
+
+    (ts_dir / "math.ts").write_text("export function add(a: number, b: number): number { return a + b; }\n", encoding="utf-8")
+    assert _run("ts-scaffold", ts_dir).returncode == 0
+
+    # 2. vitest-fixer: rejects it.skip(...), passes active expect(...)
+    (ts_dir / "math.test.ts").write_text("import { expect, it } from 'vitest';\nit.skip('adds', () => { expect(1).toBe(1); });\n", encoding="utf-8")
+    assert _run("vitest-fixer", ts_dir).returncode != 0
+    (ts_dir / "math.test.ts").write_text("import { expect, it } from 'vitest';\nit('adds', () => { expect(1).toBe(1); });\n", encoding="utf-8")
+    assert _run("vitest-fixer", ts_dir).returncode == 0
+
+    # 3. data-cleaner: executes clean_data.py and validates clean.csv
+    dc_dir = tmp_path / "dc"
+    dc_dir.mkdir()
+    (dc_dir / "clean_data.py").write_text(
+        'from pathlib import Path\nPath("clean.csv").write_text("epoch,loss\\n1,0.5\\n2,0.2\\n", encoding="utf-8")\n',
+        encoding="utf-8",
+    )
+    assert _run("data-cleaner", dc_dir).returncode == 0
+
+    # 4. figforge-plotter: rejects hallucinated column name, passes grounded Nature preset
+    (dc_dir / "figure.fig.yaml").write_text(
+        "style: nature\nkind: line\ndata: clean.csv\nx: epoch\ny: nonexistent_col\ntitle: Loss\nxlabel: Epoch\nylabel: Loss\n",
+        encoding="utf-8",
+    )
+    assert _run("figforge-plotter", dc_dir).returncode != 0
+
+    (dc_dir / "figure.fig.yaml").write_text(
+        "style: nature\nkind: line\ndata: clean.csv\nx: epoch\ny: loss\ntitle: Loss Curve\nxlabel: Epoch\nylabel: Loss\n",
+        encoding="utf-8",
+    )
+    assert _run("figforge-plotter", dc_dir).returncode == 0

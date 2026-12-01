@@ -1,0 +1,24 @@
+name: data-cleaner
+version: "0.1.0"
+category: data
+description: Generate and execute a reproducible clean_data.py script turning raw CSV/TSV/JSONL into a verified, schema-aligned clean.csv (tabpeek & figforge ready).
+estimated_tokens: 900
+inputs:
+  - "*.csv"
+  - "*.tsv"
+  - "*.jsonl"
+  - "*.txt"
+outputs:
+  - "clean_data.py"
+  - "clean.csv"
+requires_tags: []
+produces_tags:
+  - clean-tabular-data
+compatible_next:
+  - figforge-plotter
+  - latex-table
+  - claim-verifier
+conflicts_with: []
+default_output_file: clean_data.py
+verify_script: verify.py
+max_repairs: 2
