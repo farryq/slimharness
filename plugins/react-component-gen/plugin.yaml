@@ -1,0 +1,19 @@
+name: react-component-gen
+version: "0.1.0"
+category: frontend
+description: Generate a typed React TSX component (*.tsx) with explicit Props interface, accessibility checks, and balanced JSX verification.
+estimated_tokens: 1400
+inputs:
+  - "SPEC.md"
+  - "*.ts"
+outputs:
+  - "*.tsx"
+requires_tags: []
+produces_tags:
+  - react-component
+compatible_next:
+  - pr-diff-review
+  - changelog-gen
+conflicts_with: []
+verify_script: verify.py
+max_repairs: 2

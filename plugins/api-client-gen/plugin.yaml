@@ -1,0 +1,23 @@
+name: api-client-gen
+version: "0.1.0"
+category: api
+description: Generate a typed Python httpx API client (api_client.py) grounded in every path declared in openapi.yaml.
+estimated_tokens: 1200
+inputs:
+  - "openapi.yaml"
+outputs:
+  - "api_client.py"
+requires_tags:
+  - openapi-yaml
+produces_tags:
+  - python-code
+  - api-client
+compatible_next:
+  - lint-fixer
+  - security-audit
+  - readme-doc-gen
+  - pr-diff-review
+conflicts_with: []
+default_output_file: api_client.py
+verify_script: verify.py
+max_repairs: 2

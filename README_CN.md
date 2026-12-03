@@ -67,12 +67,12 @@ slimharness run ./my-scaffold/pipeline.yaml --report-out savings.md
 
 ---
 
-## 可自由拼装的插件库（24 个零冲突内置插件）
+## 可自由拼装的插件库（30 个零冲突内置插件）
 
 像 Unix 管道一样按需拼装无状态 AI 积木 —— 每个插件自带 `plugin.yaml` + `prompt.md` + 确定性本地校验脚本 `verify.py`，上一步校验通过的产物按契约过滤后自动喂给下一步，**全程 0 历史对话膨胀**：
 
 ```bash
-# 查看全部 24 个内置插件（支持 --category 按分类筛选）
+# 查看全部 30 个内置插件（支持 --category 按分类筛选）
 slimharness plugins list
 
 # 零 API Key 演练整条 9 步流水线（查看过滤输入、预估 Token 与省钱比例）
@@ -104,6 +104,12 @@ slimharness pipe code-scaffold pytest-fixer lint-fixer --input SPEC.md --workdir
 | [`figforge-plotter`](plugins/figforge-plotter) | `research` | ~800 | 校验 `figure.fig.yaml` 的 8 大 `figforge` 期刊规范与真实 CSV 列名（防幻觉） |
 | [`ts-scaffold`](plugins/ts-scaffold) | `coding` | ~2,400 | 校验 TS 模块 + Vitest 单测 + `package.json`/`tsconfig.json` + 可选 `tsc --noEmit` |
 | [`vitest-fixer`](plugins/vitest-fixer) | `testing` | ~1,150 | 本地运行 `vitest run` 并拦截 `.skip` 与未实现桩函数 |
+| [`go-scaffold`](plugins/go-scaffold) | `coding` | ~2,300 | 校验 `go.mod` / `*.go` / `*_test.go` + 可选 `go vet` |
+| [`go-test-fixer`](plugins/go-test-fixer) | `testing` | ~1,100 | 运行 `go test ./...` 并拦截 `t.Skip` 与未实现桩函数 |
+| [`fastapi-scaffold`](plugins/fastapi-scaffold) | `api` | ~2,400 | AST + FastAPI `/health` 与 `TestClient` 单测校验 |
+| [`api-client-gen`](plugins/api-client-gen) | `api` | ~1,200 | 校验类型安全 `httpx` 客户端覆盖 100% `openapi.yaml` 路径 |
+| [`react-component-gen`](plugins/react-component-gen) | `frontend` | ~1,400 | 校验 `*Props` 类型、`<img alt>` 无障碍并拦截 `dangerouslySetInnerHTML` |
+| [`env-example-gen`](plugins/env-example-gen) | `devops` | ~650 | 校验 100% 覆盖代码中引用的环境变量且零明文密钥 |
 | [`latex-table`](plugins/latex-table) | `research` | ~700 | 校验 LaTeX `booktabs` 表格环境与花括号平衡 |
 | [`doc-to-json`](plugins/doc-to-json) | `data` | ~700 | 严格校验 JSON 与 `schema.json` |
 | [`i18n-translator`](plugins/i18n-translator) | `localization` | ~900 | 强制校验 100% Key 一致与 `{placeholder}` 占位符完整 |

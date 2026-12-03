@@ -1,0 +1,22 @@
+name: env-example-gen
+version: "0.1.0"
+category: devops
+description: Scan workspace source files for environment variables and generate a documented, zero-secret .env.example template.
+estimated_tokens: 650
+inputs:
+  - "*.py"
+  - "*.ts"
+  - "*.go"
+outputs:
+  - ".env.example"
+requires_tags: []
+produces_tags:
+  - env-template
+compatible_next:
+  - readme-doc-gen
+  - dockerfile-gen
+  - changelog-gen
+conflicts_with: []
+default_output_file: .env.example
+verify_script: verify.py
+max_repairs: 2

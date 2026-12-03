@@ -190,6 +190,18 @@ VERIFIED_RECIPES: list[dict[str, Any]] = [
         "plugins": ["data-cleaner", "figforge-plotter", "latex-table"],
         "command": "slimharness pipe data-cleaner figforge-plotter latex-table --input raw.csv --workdir ./out",
     },
+    {
+        "id": "go-spec-to-tested-module",
+        "title": "Idea -> SPEC.md -> Go Module + go test -> Code Review",
+        "plugins": ["spec-normalizer", "go-scaffold", "go-test-fixer", "pr-diff-review"],
+        "command": "slimharness pipe spec-normalizer go-scaffold go-test-fixer pr-diff-review --input idea.txt --workdir ./out",
+    },
+    {
+        "id": "openapi-to-fastapi-and-client",
+        "title": "API Brief -> OpenAPI 3.1 -> FastAPI Service + Typed Client + .env.example",
+        "plugins": ["openapi-spec", "fastapi-scaffold", "api-client-gen", "env-example-gen"],
+        "command": "slimharness pipe openapi-spec fastapi-scaffold api-client-gen env-example-gen --input api_brief.md --workdir ./out",
+    },
 ]
 
 
@@ -512,6 +524,11 @@ def plan_pipeline(goal: str, *, plugins_dir: str | Path | None = None) -> PlanRe
         ("latex-table", ("latex", "booktabs", "paper table", "论文表格")),
         ("ts-scaffold", ("typescript", "ts module", "ts scaffold", "node module", "ts脚手架")),
         ("vitest-fixer", ("vitest", "fix ts test", "typescript test", "ts单测")),
+        ("go-scaffold", ("golang", "go module", "go scaffold", "go语言", "go脚手架")),
+        ("go-test-fixer", ("go test", "fix go test", "go单测")),
+        ("fastapi-scaffold", ("fastapi", "web api", "rest server", "后端接口")),
+        ("api-client-gen", ("api client", "sdk client", "httpx client", "接口客户端")),
+        ("react-component-gen", ("react", "tsx", "ui component", "前端组件")),
         ("code-scaffold", ("scaffold", "python", "module", "implement", "feature", "code", "生成代码", "脚手架")),
         ("pytest-fixer", ("pytest", "test", "fix test", "unit test", "单测", "测试")),
         ("lint-fixer", ("lint", "ruff", "format", "clean code", "代码规范", "静态检查")),
@@ -521,6 +538,7 @@ def plan_pipeline(goal: str, *, plugins_dir: str | Path | None = None) -> PlanRe
         ("readme-doc-gen", ("readme", "documentation", "docs", "写文档", "生成文档")),
         ("pr-diff-review", ("review", "diff", "pull request", "pr review", "代码审查")),
         ("dockerfile-gen", ("docker", "container", "dockerfile", "容器")),
+        ("env-example-gen", (".env.example", "env example", "env template", "环境变量模板")),
         ("changelog-gen", ("changelog", "release note", "commits", "发布日志", "更新日志")),
     ]
 

@@ -14,6 +14,9 @@ produces_tags:
 compatible_next:
   - code-scaffold
   - ts-scaffold
+  - go-scaffold
+  - fastapi-scaffold
+  - react-component-gen
   - sql-migrator
   - openapi-spec
 conflicts_with: []

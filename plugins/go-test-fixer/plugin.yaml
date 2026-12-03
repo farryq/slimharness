@@ -1,0 +1,24 @@
+name: go-test-fixer
+version: "0.1.0"
+category: testing
+description: Run `go test ./...` (when Go is installed) and apply minimal-slice fixes to keep Go tests passing with zero skipped tests.
+estimated_tokens: 1100
+inputs:
+  - "go.mod"
+  - "*.go"
+  - "*_test.go"
+outputs:
+  - "*.go"
+requires_tags:
+  - go-code
+  - go-tests
+produces_tags:
+  - go-code
+  - verified-go-tests
+compatible_next:
+  - dockerfile-gen
+  - pr-diff-review
+  - changelog-gen
+conflicts_with: []
+verify_script: verify.py
+max_repairs: 2

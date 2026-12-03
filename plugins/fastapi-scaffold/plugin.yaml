@@ -1,0 +1,27 @@
+name: fastapi-scaffold
+version: "0.1.0"
+category: api
+description: Generate a FastAPI service (app.py) with Pydantic models, /health endpoint, and pytest TestClient suite (test_app.py) from SPEC.md or openapi.yaml.
+estimated_tokens: 2400
+inputs:
+  - "SPEC.md"
+  - "openapi.yaml"
+outputs:
+  - "app.py"
+  - "test_app.py"
+requires_tags: []
+produces_tags:
+  - python-code
+  - python-tests
+  - fastapi-service
+compatible_next:
+  - pytest-fixer
+  - lint-fixer
+  - security-audit
+  - pyproject-packager
+  - dockerfile-gen
+  - env-example-gen
+  - pr-diff-review
+conflicts_with: []
+verify_script: verify.py
+max_repairs: 2

@@ -38,6 +38,12 @@ def test_discover_all_builtin_plugins_and_cli_list():
         "figforge-plotter",
         "ts-scaffold",
         "vitest-fixer",
+        "go-scaffold",
+        "go-test-fixer",
+        "fastapi-scaffold",
+        "api-client-gen",
+        "react-component-gen",
+        "env-example-gen",
         "latex-table",
         "changelog-gen",
     }
@@ -529,3 +535,57 @@ def test_ts_and_ecosystem_bridge_verifiers(tmp_path: Path):
         encoding="utf-8",
     )
     assert _run("figforge-plotter", dc_dir).returncode == 0
+
+
+def test_v1_0_0_six_new_plugin_verifiers(tmp_path: Path):
+    def _run(name: str, work: Path) -> subprocess.CompletedProcess[str]:
+        p = get_plugin(name)
+        return subprocess.run(
+            [sys.executable, str(Path(p.plugin_dir) / p.verify_script)],
+            cwd=work,
+            capture_output=True,
+            text=True,
+        )
+
+    # 1 & 2. go-scaffold + go-test-fixer
+    go_dir = tmp_path / "go"
+    go_dir.mkdir()
+    (go_dir / "go.mod").write_text("module demo\n\ngo 1.22\n", encoding="utf-8")
+    (go_dir / "calc.go").write_text("package demo\n\nfunc Add(a, b int) int { return a + b }\n", encoding="utf-8")
+    (go_dir / "calc_test.go").write_text(
+        'package demo\n\nimport "testing"\n\nfunc TestAdd(t *testing.T) { if Add(1, 2) != 3 { t.Fatal("bad") } }\n',
+        encoding="utf-8",
+    )
+    assert _run("go-scaffold", go_dir).returncode == 0
+    assert _run("go-test-fixer", go_dir).returncode == 0
+
+    # 3. fastapi-scaffold
+    fa_dir = tmp_path / "fa"
+    fa_dir.mkdir()
+    (fa_dir / "app.py").write_text('from fastapi import FastAPI\napp = FastAPI()\n@app.get("/health")\ndef h(): return {"ok": True}\n', encoding="utf-8")
+    (fa_dir / "test_app.py").write_text("from fastapi.testclient import TestClient\ndef test_h(): assert True\n", encoding="utf-8")
+    assert _run("fastapi-scaffold", fa_dir).returncode == 0
+
+    # 4. react-component-gen: blocks dangerouslySetInnerHTML, passes typed accessible component
+    rc_dir = tmp_path / "rc"
+    rc_dir.mkdir()
+    (rc_dir / "Card.tsx").write_text("export interface CardProps { title: string }\nexport function Card(p: CardProps) { return <div dangerouslySetInnerHTML={{__html: p.title}} />; }\n", encoding="utf-8")
+    assert _run("react-component-gen", rc_dir).returncode != 0
+    (rc_dir / "Card.tsx").write_text('export interface CardProps { title: string }\nexport function Card(p: CardProps) { return <section><h2>{p.title}</h2><img src="x.png" alt="preview" /></section>; }\n', encoding="utf-8")
+    assert _run("react-component-gen", rc_dir).returncode == 0
+
+    # 5. env-example-gen: catches missing referenced env var, passes full coverage
+    ev_dir = tmp_path / "ev"
+    ev_dir.mkdir()
+    (ev_dir / "cfg.py").write_text('import os\nKEY = os.getenv("MY_API_KEY")\n', encoding="utf-8")
+    (ev_dir / ".env.example").write_text("OTHER_VAR=1\n", encoding="utf-8")
+    assert _run("env-example-gen", ev_dir).returncode != 0
+    (ev_dir / ".env.example").write_text("MY_API_KEY=YOUR_API_KEY\n", encoding="utf-8")
+    assert _run("env-example-gen", ev_dir).returncode == 0
+
+    # 6. api-client-gen: verifies openapi.yaml path coverage
+    ac_dir = tmp_path / "ac"
+    ac_dir.mkdir()
+    (ac_dir / "openapi.yaml").write_text('openapi: "3.1.0"\ninfo:\n  title: T\n  version: "1.0"\npaths:\n  /items:\n    get:\n      responses:\n        "200":\n          description: ok\n', encoding="utf-8")
+    (ac_dir / "api_client.py").write_text('class Client:\n    def list_items(self): return "/items"\n', encoding="utf-8")
+    assert _run("api-client-gen", ac_dir).returncode == 0

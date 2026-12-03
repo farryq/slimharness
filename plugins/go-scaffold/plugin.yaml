@@ -1,0 +1,24 @@
+name: go-scaffold
+version: "0.1.0"
+category: coding
+description: Generate a clean Go module (go.mod, *.go, *_test.go) from SPEC.md with deterministic syntax and optional go vet/test checks.
+estimated_tokens: 2300
+inputs:
+  - "SPEC.md"
+  - "openapi.yaml"
+outputs:
+  - "go.mod"
+  - "*.go"
+  - "*_test.go"
+requires_tags: []
+produces_tags:
+  - go-code
+  - go-tests
+compatible_next:
+  - go-test-fixer
+  - dockerfile-gen
+  - pr-diff-review
+  - changelog-gen
+conflicts_with: []
+verify_script: verify.py
+max_repairs: 2

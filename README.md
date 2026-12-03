@@ -113,7 +113,7 @@ slimharness run ./my-scaffold/pipeline.yaml --report-out savings.md
 Compose stateless AI building blocks like Unix pipes — every plugin ships its own `plugin.yaml` + `prompt.md` + deterministic `verify.py`. Verified artifacts from Step N automatically feed into Step N+1 with **zero chat-history bloat**:
 
 ```bash
-# List all 24 built-in plugins (or filter with --category)
+# List all 30 built-in plugins (or filter with --category)
 slimharness plugins list
 
 # Inspect any plugin's manifest, inputs, outputs & prompt
@@ -129,7 +129,7 @@ slimharness pipe spec-normalizer code-scaffold pytest-fixer lint-fixer security-
 slimharness pipe code-scaffold pytest-fixer lint-fixer --input SPEC.md --workdir ./out --resume
 ```
 
-### Built-in Plugins (24 Ready-to-Compose Blocks)
+### Built-in Plugins (30 Ready-to-Compose Blocks)
 
 Flagship 9-stage **Idea → Shippable Open-Source Repo** Lifecycle (`idea.txt` → `SPEC` → `Code` → `Pytest` → `Ruff Lint` → `Security Audit` → `pyproject.toml` → `GitHub Actions CI` → `README` → `Code Review`):
 
@@ -162,6 +162,12 @@ slimharness pipe spec-normalizer code-scaffold pytest-fixer lint-fixer security-
 | [`figforge-plotter`](plugins/figforge-plotter) | `research` | ~800 | Validates `figure.fig.yaml` against 8 `figforge` journal presets & real CSV columns |
 | [`ts-scaffold`](plugins/ts-scaffold) | `coding` | ~2,400 | Validates TS module + Vitest file + `package.json`/`tsconfig.json` + optional `tsc --noEmit` |
 | [`vitest-fixer`](plugins/vitest-fixer) | `testing` | ~1,150 | Runs local `vitest run` & blocks `.skip` / unimplemented stubs |
+| [`go-scaffold`](plugins/go-scaffold) | `coding` | ~2,300 | Validates `go.mod`, `*.go`, `*_test.go` + optional `go vet` |
+| [`go-test-fixer`](plugins/go-test-fixer) | `testing` | ~1,100 | Runs `go test ./...` when installed & blocks `t.Skip` / panic stubs |
+| [`fastapi-scaffold`](plugins/fastapi-scaffold) | `api` | ~2,400 | AST + FastAPI `/health` + pytest `TestClient` suite verification |
+| [`api-client-gen`](plugins/api-client-gen) | `api` | ~1,200 | Verifies typed `httpx` client covers 100% of `openapi.yaml` paths |
+| [`react-component-gen`](plugins/react-component-gen) | `frontend` | ~1,400 | Verifies typed `*Props`, `<img alt>` a11y, and blocks `dangerouslySetInnerHTML` |
+| [`env-example-gen`](plugins/env-example-gen) | `devops` | ~650 | Verifies 100% coverage of code env vars with zero real secrets |
 | [`latex-table`](plugins/latex-table) | `research` | ~700 | Verifies balanced `table`/`tabular` environments & `booktabs` rules |
 
 > **AI Auto-Assembly (`llms.txt` + `catalog --json` + `plugins doctor`)**: Every plugin declares typed `inputs`, `outputs`, `requires_tags`, `produces_tags`, and `compatible_next` contracts. Let **your own AI** (Claude Code / Cursor / Codex / ChatGPT) auto-assemble a verified, conflict-free pipeline in one click:

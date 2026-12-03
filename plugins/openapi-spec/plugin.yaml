@@ -13,6 +13,8 @@ produces_tags:
   - openapi-yaml
 compatible_next:
   - code-scaffold
+  - fastapi-scaffold
+  - api-client-gen
   - changelog-gen
 conflicts_with: []
 default_output_file: openapi.yaml

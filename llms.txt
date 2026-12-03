@@ -12,7 +12,7 @@ slimharness plugins doctor        # Verify all plugins are self-consistent & con
 slimharness plan "<user goal>"    # Auto-assemble a verified command for any goal
 ```
 
-## 2. Built-in Composable Plugins (24 Verified, Zero-Conflict Blocks)
+## 2. Built-in Composable Plugins (30 Verified, Zero-Conflict Blocks)
 
 | Plugin | Category | Inputs | Outputs | Est. Tokens | Compatible Next |
 | :--- | :--- | :--- | :--- | ---: | :--- |
@@ -39,6 +39,12 @@ slimharness plan "<user goal>"    # Auto-assemble a verified command for any goa
 | `figforge-plotter` | `research` | `clean.csv`, `results.csv`, `*.csv` | `figure.fig.yaml` | ~800 | `latex-table`, `claim-verifier`, `changelog-gen` |
 | `ts-scaffold` | `coding` | `SPEC.md`, `openapi.yaml` | `*.ts`, `*.test.ts`, `package.json`, `tsconfig.json` | ~2,400 | `vitest-fixer`, `dockerfile-gen`, `pr-diff-review`, `changelog-gen` |
 | `vitest-fixer` | `testing` | `*.ts`, `*.test.ts`, `package.json`, `tsconfig.json` | `*.ts` | ~1,150 | `dockerfile-gen`, `pr-diff-review`, `changelog-gen` |
+| `go-scaffold` | `coding` | `SPEC.md`, `openapi.yaml` | `go.mod`, `*.go`, `*_test.go` | ~2,300 | `go-test-fixer`, `dockerfile-gen`, `pr-diff-review`, `changelog-gen` |
+| `go-test-fixer` | `testing` | `go.mod`, `*.go`, `*_test.go` | `*.go` | ~1,100 | `dockerfile-gen`, `pr-diff-review`, `changelog-gen` |
+| `fastapi-scaffold` | `api` | `SPEC.md`, `openapi.yaml` | `app.py`, `test_app.py` | ~2,400 | `pytest-fixer`, `lint-fixer`, `security-audit`, `pyproject-packager`, `dockerfile-gen`, `env-example-gen`, `pr-diff-review` |
+| `api-client-gen` | `api` | `openapi.yaml` | `api_client.py` | ~1,200 | `lint-fixer`, `security-audit`, `readme-doc-gen`, `pr-diff-review` |
+| `react-component-gen` | `frontend` | `SPEC.md`, `*.ts` | `*.tsx` | ~1,400 | `pr-diff-review`, `changelog-gen` |
+| `env-example-gen` | `devops` | `*.py`, `*.ts`, `*.go` | `.env.example` | ~650 | `readme-doc-gen`, `dockerfile-gen`, `changelog-gen` |
 | `latex-table` | `research` | `results.csv`, `extracted.json` | `table.tex` | ~700 | — |
 
 ## 3. Rules for AI Auto-Assembly

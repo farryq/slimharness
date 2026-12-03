@@ -20,7 +20,7 @@ runner = CliRunner()
 
 def test_registry_doctor_is_100_percent_healthy():
     expected_count = len(discover_plugins())
-    assert expected_count >= 24
+    assert expected_count >= 30
 
     rep = doctor_registry()
     assert rep.plugins_checked == expected_count
